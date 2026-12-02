@@ -25,7 +25,7 @@ def solve_section_network(n_sections, cold_inlet_enthalpy, *, march,
     ``march`` receives the liquid inlet h of every section in gas-flow order
     and returns (section results, their liquid outlet h). The last liquid
     inlet is prescribed. All other inlets must equal the next section's
-    outlet. Safeguarded vector Aitken relaxation accelerates this fixed point;
+    outlet. Safeguarded Anderson/Aitken iteration accelerates this fixed point;
     no trial can leave the supplied physical enthalpy interval. Every accepted
     result belongs to one final, complete march, never mixed iterations.
     """
@@ -41,6 +41,7 @@ def solve_section_network(n_sections, cold_inlet_enthalpy, *, march,
     if x.shape != (n_sections-1,) or not np.isfinite(x).all() or np.any(x < lo) or np.any(x > hi):
         raise ValueError("Invalid section-network initial interfaces.")
     previous = None
+    history = []
     omega = 1.
     for iteration in range(1, max_iterations+1):
         context.check(section_network_iteration=iteration)
@@ -60,6 +61,20 @@ def solve_section_network(n_sections, cold_inlet_enthalpy, *, march,
             if denom > np.finfo(float).eps:
                 omega = float(np.clip(-omega * (previous @ delta)/denom, .1, 1.5))
         trial = x + omega*residual
+        # A scalar relaxation cannot remove several interface error modes at
+        # once. A small multisecant history supplies a bounded Anderson step;
+        # rank-deficient or excessive extrapolation falls back to Aitken.
+        history.append((x.copy(), residual.copy()))
+        history = history[-5:]
+        if len(history) >= 3 and n_sections > 2:
+            dx = np.column_stack([b[0]-a[0] for a,b in zip(history, history[1:])])
+            df = np.column_stack([b[1]-a[1] for a,b in zip(history, history[1:])])
+            weights, _, rank, _ = np.linalg.lstsq(df, residual, rcond=1e-10)
+            candidate = x+residual-(dx+df)@weights
+            if (rank and np.isfinite(candidate).all() and np.all(candidate >= lo)
+                    and np.all(candidate <= hi)
+                    and np.max(np.abs(candidate-x), initial=0.) <= 5*norm):
+                trial = candidate
         if np.any(trial < lo) or np.any(trial > hi):
             omega = .5
             trial = x+omega*residual

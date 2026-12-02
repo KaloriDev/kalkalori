@@ -55,6 +55,13 @@ class WetCoilModelProvider(Protocol):
     supports_simulation: bool
     supports_rating: bool
 
+    # Optional capability, queried with getattr for existing external objects.
+    # True authorizes simulate() on physical one-section crossflow geometry,
+    # with complete outlet mixing, serial mass flow, locally drained water,
+    # native independent balances and a shared context. A global counterflow
+    # approximation must not opt in simply because it accepts "crossflow".
+    # This optional attribute is intentionally not a required Protocol member.
+
     def is_applicable(
         self, hx: BareTubeHeatExchanger,
         inside: HXSideInput | BalanceSideSpec,
@@ -128,6 +135,10 @@ class BulkMeanAnalogyWetCoilProvider:
     )
     supports_simulation: bool = True
     supports_rating: bool = False
+    supports_crossflow_sections: bool = True
+    # Larger physical networks remain a development acceptance blocker: the
+    # current whole-operation adapter repeatedly spends its budget locally.
+    max_crossflow_sections: int = 3
 
     def is_applicable(self, hx, inside, outside, *, settings, **options):
         from core.geometry.tube import TubeSurfaceType
@@ -163,6 +174,12 @@ def dispatch_wet_coil(hx, inside, outside, *, mode, settings,
         return None
     if mode not in ("simulation", "rating"):
         raise ValueError(f"Unknown wet-coil operation: {mode}")
+    # Resolve a method-level AUTO override before a global provider examines
+    # its local arrangement. Never pass the unresolved label into wet NTU
+    # reporting or lose an actual multi-section descriptor.
+    if options.get('flow_arrangement') == 'auto':
+        from core.geometry._thermal_topology import resolve_thermal_topology
+        options['flow_arrangement'] = resolve_thermal_topology(hx.bundle, 'auto')
     provider = wet_coil_provider
     if provider is None:
         # Preserve historical default routing, including the later forced
@@ -174,13 +191,20 @@ def dispatch_wet_coil(hx, inside, outside, *, mode, settings,
             return None
         provider = ElmahdyMitalasWetCoilProvider()
     else:
+        from core.geometry._thermal_topology import CounterCrossflowTopology, resolve_thermal_topology
+        sectioned = isinstance(resolve_thermal_topology(hx.bundle, options.get('flow_arrangement')), CounterCrossflowTopology)
+        if sectioned and getattr(provider, 'supports_crossflow_sections', False):
+            return _dispatch_sections(hx, inside, outside, mode=mode, settings=settings,
+                                      provider=provider, **options)
         if not getattr(provider, f"supports_{mode}", False):
             raise WetCoilProviderUnsupportedError(f"Selected wet provider does not support {mode}")
         if not provider.is_applicable(hx, inside, outside, settings=settings, **options):
             raise WetCoilProviderUnsupportedError(
                 f"Wet provider {provider.model_id} is not applicable: {provider.applicability}")
-    from core.geometry._thermal_topology import reject_phase_change_topology
-    reject_phase_change_topology(hx.bundle, options.get("flow_arrangement"))
+    from core.geometry._thermal_topology import CounterCrossflowTopology, resolve_thermal_topology
+    if isinstance(resolve_thermal_topology(hx.bundle, options.get('flow_arrangement')), CounterCrossflowTopology):
+        return _dispatch_sections(hx, inside, outside, mode=mode, settings=settings,
+                                  provider=provider, **options)
     budget = _solve_budget(options.pop("wet_solver_options", None))
     budget.used = True
     budget.check()
@@ -194,6 +218,47 @@ def dispatch_wet_coil(hx, inside, outside, *, mode, settings,
     if not isinstance(result, expected):
         raise TypeError(f"Wet provider {provider.model_id} must return {expected.__name__}")
     return _attach_provider_diagnostics(result, provider)
+
+
+def _dispatch_sections(hx, inside, outside, *, mode, settings, provider, **options):
+    from core.phase_change.counter_crossflow import simulate_sections, rate_sections
+    budget = _solve_budget(options.pop('wet_solver_options', None))
+    budget.used = True
+    requested_flow = options.pop('flow_arrangement', None)
+    limit = getattr(provider, 'max_crossflow_sections', None)
+    if limit is not None and hx.bundle.n_sections_longitudinal > limit and mode == 'simulation':
+        dry = hx.simulate(inside, replace(outside, phase_change_mode=PhaseChangeMode.DISABLED),
+            wet_solver_options=budget.options,
+            flow_arrangement=requested_flow, **options)
+        if dry.outside_phase_change is not None and not dry.outside_phase_change.possible:
+            return replace(dry, outside_input=outside,
+                outside_phase_change=replace(dry.outside_phase_change, mode=outside.phase_change_mode))
+    if not getattr(provider, 'supports_crossflow_sections', False):
+        # Preserve the old sensible result when no active wet model is needed.
+        # Capability alone does not establish condensation. Active or forced
+        # candidates retain an explicit applicability error.
+        if mode == 'rating' and isinstance(provider, ElmahdyMitalasWetCoilProvider):
+            return None  # The existing dry Rating screen rejects only active unsupported phase change.
+        if mode == 'simulation' and _has_outside_wet_capability(outside):
+            dry = hx.simulate(inside, replace(outside, phase_change_mode=PhaseChangeMode.DISABLED),
+                              wet_solver_options=budget.options, flow_arrangement=requested_flow, **options)
+            if dry.outside_phase_change is not None and not dry.outside_phase_change.possible:
+                return replace(dry, outside_input=outside,
+                    outside_phase_change=replace(dry.outside_phase_change, mode=outside.phase_change_mode))
+        raise WetCoilProviderUnsupportedError(
+            "AUTO phase-change counter-crossflow requires supports_crossflow_sections. "
+            "The default source-profile provider has a counterflow physical contract; "
+            "dry single-phase operation remains supported.")
+    method = simulate_sections if mode == 'simulation' else rate_sections
+    result = method(hx, inside, outside, provider=provider, settings=settings, context=budget, **options)
+    budget.check()
+    return _attach_provider_diagnostics(result, provider)
+
+
+def _has_outside_wet_capability(outside):
+    from core.phase_change.capability import detect_phase_change_capability
+    cap = detect_phase_change_capability(outside.provider)
+    return cap.capable and cap.W_in is not None and cap.W_in > 0
 
 
 def _attach_provider_diagnostics(result, provider):

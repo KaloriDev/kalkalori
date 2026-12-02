@@ -179,6 +179,8 @@ class HXRatingResult:
     inter_section_mixing: str | None = None
     LMTD_countercurrent: float | None = None
     F_equivalent: float | None = None
+    section_diagnostics: tuple = ()
+    resolved_outside_outlet_state: object | None = None
 
     @property
     def UA_process(self) -> float:
