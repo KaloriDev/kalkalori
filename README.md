@@ -37,6 +37,12 @@ and serialization**, enabling both open collaboration and commercial adoption.
 
 ## Current Capabilities (v0.9.11.1)
 
+Development toward 0.9.12 adds opt-in outside-condensation section coupling
+for Bulk-Mean and compatible external wet providers. This is a partial
+implementation with a release **NO-GO**: the default Elmahdy source-profile
+model still lacks a local mixed-crossflow contract. See the
+[supported combinations and limitations](docs/phase_change_sections.md).
+
 v0.9.11.1 preserves the caller's outside hydraulic provider policy during
 native and legacy wet-coil refreshes, including nested phase-change calculations.
 Physical models, provider defaults and applicability limits are unchanged.
@@ -265,6 +271,11 @@ always overrides AUTO resolution. No additional public arrangement string is
 needed. The compatibility `flow_arrangement_resolved` label stays `crossflow`
 for this branch; dry results expose the actual `thermal_topology_model`,
 `n_thermal_sections`, and `inter_section_mixing`.
+
+The opt-in wet section path partitions physical rows and installed surface,
+then computes every local conductance from the selected provider. It does
+not use the dry `UA_total/N` assumption. Its section states retain humidity,
+gas composition, mass flow and explicitly based enthalpy, including drainage.
 
 `row_parity_mode="reset"` (default) preserves repeated physical row modules
 at exact section boundaries and the legacy global fallback for nonexact row

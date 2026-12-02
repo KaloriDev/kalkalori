@@ -1,5 +1,15 @@
 # Global wet-coil model providers
 
+For the partial physical-section implementation and release blockers, see
+[phase-change sections](phase_change_sections.md). A provider may opt in with
+`supports_crossflow_sections=True` only when its `simulate()` contract supports
+a physical one-section outside-mixed crossflow geometry, complete bulk outlet
+mixing, full serial inlet mass, resolved vapour removal and local drainage.
+The attribute is optional: existing global providers remain valid without it.
+Local applicability, timeout and independent balance checks remain mandatory.
+Section Rating can invert a compatible forward provider even when its native
+`supports_rating` flag is false, within the documented installed-area domain.
+
 `BareTubeHeatExchanger.simulate` and `.rate` accept a direct model object as
 `wet_coil_provider`. Omission or explicit `None` selects
 `ElmahdyMitalasWetCoilProvider` for both operations:

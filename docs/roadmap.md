@@ -441,6 +441,17 @@ forward/inverse verification. No fractional-N or averaged-F heuristic is
 planned. Wet/phase-change network coupling and exact circuit maps remain
 separate future extensions.
 
+### v0.9.12 — Phase-change counter-crossflow (partial; NO-GO)
+
+The development branch contains physical section/state contracts, enthalpy
+interface coupling and opt-in Bulk-Mean/external-provider forward composition.
+Rating inverts that same network within installed area. Default Elmahdy mixed
+crossflow transport, area expansion independent of hydraulics, derived coolant
+flow and engineering wet acceptance remain release blockers. Larger built-in
+networks remain guarded after performance failures. Steam and
+evaporation AUTO routes stay explicitly guarded. No release version is changed
+until acceptance. See [the development scope](phase_change_sections.md).
+
 ### Later v0.9.x — Further regular non-round models
 
 Candidate milestones, subject to complete public provenance and validation:

@@ -5,6 +5,25 @@ All notable changes to KalKalori are documented in this file.
 The project follows **Semantic Versioning (SemVer)**:
 `MAJOR.MINOR.PATCH`.
 
+## [Unreleased] — Phase-change section coupling (partial; 0.9.12 NO-GO)
+
+- Added physical longitudinal-section partitioning, explicit caloric boundary
+  states and countercurrent enthalpy-interface iteration with independent
+  local/global water and energy acceptance gates.
+- Added opt-in outside-condensation section composition for Bulk-Mean and
+  compatible external wet providers; built-in acceptance is limited to two or
+  three sections. Explicit legacy arrangements keep their
+  existing execution paths. The dry equal-UA topology is unchanged.
+- Added required-area inversion within the installed-area provider domain,
+  section diagnostics and a resolved gas outlet state. Undefined wet scalar
+  U/UA/EMTD/F quantities are identified explicitly.
+- Retained the default source-profile provider's active AUTO rejection: its
+  counterflow physical contract does not establish local mixed crossflow.
+  Extended-area Rating, derived coolant flow and tube-side phase change remain
+  deferred. The authoritative version remains 0.9.11.1 pending acceptance.
+- Preserved whole-bank dry-reference hydraulic provider policies and native
+  variable-mass applicability guards; no wet pressure-drop model was added.
+
 ## [0.9.11.1] — 2026-12-02 — Wet Hydraulic Policy Propagation
 
 - Fixed outside hydraulic provider policy propagation during native and legacy
