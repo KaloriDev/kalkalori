@@ -35,7 +35,7 @@ Interpretation in KalKalori:
 
 ## Current Status
 
-**Current version:** `v0.9.11` — extended-surface airside hydraulics
+**Current version:** `v0.9.11.1` — wet hydraulic policy propagation hotfix
 **Completed development line:** `0.8.x` (final planned release: `v0.8.8`)
 **Active public line:** `0.9.x` — elliptical/finned geometry foundation and dry thermal topology
 **Model level:** MVP_0D  
@@ -52,6 +52,23 @@ and distributed thermal resolution remain future work.
 ---
 
 ## Roadmap Overview
+
+### v0.9.12 — Development backlog
+
+- Investigate the pre-existing wet-provider fixture failure
+  `core/tests/wet_coil_provider_test.py::test_default_explicit_numerical_freeze[True-0.016]`.
+  Its finned AUTO dry-reference calculation violates the Genić Reynolds
+  applicability interval `550 < Re_de < 130000` before the final wet hydraulic
+  refresh. The same failure was independently reproduced with the pre-hotfix
+  integration. Retain the applicability guard and fixture pending investigation;
+  this is distinct from a policy-propagation regression.
+
+### v0.9.11.1 — Wet Hydraulic Policy Propagation (implemented)
+
+Native and legacy wet hydraulic refreshes retain the caller's provider policy,
+including explicit authorization and rejection in nested calculations. Physical
+models, public defaults and applicability limits remain unchanged. Independent
+synthetic regressions cover dry and condensing operating regimes.
 
 ### v0.9.11 — Extended-Surface Airside Hydraulics (implemented)
 
