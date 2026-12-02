@@ -35,7 +35,11 @@ and serialization**, enabling both open collaboration and commercial adoption.
 
 ---
 
-## Current Capabilities (v0.9.11)
+## Current Capabilities (v0.9.11.1)
+
+v0.9.11.1 preserves the caller's outside hydraulic provider policy during
+native and legacy wet-coil refreshes, including nested phase-change calculations.
+Physical models, provider defaults and applicability limits are unchanged.
 
 v0.9.11 extends [Genić solid-fin hydraulics](docs/genic2006_finned_hydraulics.md)
 with explicit, unvalidated linear-taper geometry options and primary-source
@@ -354,7 +358,7 @@ For the tube-side enhancement API, including public Yang2020 and Rossi2017
 twisted-tape models, the released Inaba1994 wire-coil model, and external
 providers, see
 [`docs/tube_side_enhancements.md`](docs/tube_side_enhancements.md).
-The current package version is v0.9.11. The completed v0.8.8 work retains
+The current package version is v0.9.11.1. The completed v0.8.8 work retains
 shared tube-enhancement deadlines, independent required wall states and
 explicit provider failures during endpoint probes, together with
 [thermal fouling resistance support](docs/thermal_fouling.md) and the

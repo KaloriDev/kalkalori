@@ -727,6 +727,7 @@ def _apply_legacy_outside(
     from core.pressure_drop.flow_path import build_outside_pressure_drop_result
 
     outside_bank_hydraulic = evaluate_outside_hydraulics(
+        outside_provider_policy=hx.outside_provider_policy,
         bundle=hx.bundle,
         m_dot=m_dot_dry_carrier * (1.0 + W_mean),
         inlet_props=outside_props_inlet,

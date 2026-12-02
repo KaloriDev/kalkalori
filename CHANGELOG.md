@@ -5,6 +5,14 @@ All notable changes to KalKalori are documented in this file.
 The project follows **Semantic Versioning (SemVer)**:
 `MAJOR.MINOR.PATCH`.
 
+## [0.9.11.1] — 2026-12-02 — Wet Hydraulic Policy Propagation
+
+- Fixed outside hydraulic provider policy propagation during native and legacy
+  wet-coil hydraulic refreshes.
+- Preserved explicit engineering authorization and rejection through nested
+  phase-change calculations.
+- Added regression coverage for dry and condensing operating regimes.
+
 ## [0.9.11] — 2026-11-28 — Extended-Surface Airside Hydraulics
 
 - Verified the existing Genić 2006 equations, reference definitions, row

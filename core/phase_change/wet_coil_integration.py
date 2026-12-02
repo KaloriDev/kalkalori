@@ -385,6 +385,7 @@ def _public_simulation(
         finned_pressure_drop_provider=finned_pressure_drop_provider,
     )
     bank = evaluate_outside_hydraulics(
+        outside_provider_policy=hx.outside_provider_policy,
         bundle=hx.bundle,
         m_dot=md * (1 + wm),
         inlet_props=outside.provider.at(outside.T_in, outside.p),
