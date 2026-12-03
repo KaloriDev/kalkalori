@@ -2,6 +2,10 @@
 
 Default-provider active section AUTO remains unsupported. A crossflow label
 does not change the production source-profile transport equation.
+This does not preclude diagnostic use of the existing explicit global
+counterflow approximation. The [targeted closure audit](wet_topology_closure_audit.md)
+separates that practical approximation from a true mixed-crossflow extension,
+and records the independent partial-wet aggregation gate.
 
 The audit compares the pinned EnergyPlus detailed-geometry equations with
 `elmahdy_mitalas.py`, `wet_coil.py` and `wet_coil_adapters.py`. The pinned

@@ -73,6 +73,10 @@ There is no imposed `UA_total/N`, HTC multiplier or new condensation correlation
 Bulk-Mean retains its uniform-source crossflow and native 0D wet-area/radial
 approximations within each section. Resolving section interfaces does not turn
 those local approximations into an experimentally validated distributed model.
+In particular, the circular-fin global cold-zone fallback and an ordinary wet
+radial section can use different wet-area averaging branches. Their difference
+cannot be attributed solely to topology. This unresolved partial-wet aggregation
+limitation is a release gate; see the [targeted closure audit](wet_topology_closure_audit.md).
 
 ## Reporting and hydraulics
 
@@ -177,8 +181,10 @@ balance, including drainage and water conservation. Physical provider checks
 cover humid air and a non-condensable combustion carrier, unequal section
 areas, one-section equivalence, countercurrent ordering and independent Rating
 round trips. A separate case starts condensation downstream of a dry section;
-native annular-fin surface balances are retained. High-effectiveness native
-wall-envelope exclusions remain rejections. These checks are numerical
+native annular-fin surface balances are retained. Bare crossflow area means
+are checked against extrema of the same uniform-source transport field;
+the former two-point wet-area proxy is not an extremum bound. Inconsistent
+native transport states remain rejections. These checks are numerical
 verification, not experimental validation.
 Native wall-envelope failures carry their actual mean/minimum/maximum values
 as diagnostics. Such a failure excludes the candidate; it does not by itself

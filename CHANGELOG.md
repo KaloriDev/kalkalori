@@ -28,6 +28,12 @@ The project follows **Semantic Versioning (SemVer)**:
 - Kept sensible-water interface searches on the configured IAPWS/CoolProp
   liquid domain, including native PT saturation ambiguity; retained wall-domain
   rejections with explicit diagnostic bounds.
+- Corrected bare crossflow wall-mean containment to use extrema of its native
+  uniform-source transport field, independently verified by local stream
+  integration. The two-point wet-area proxy and physical tolerances are unchanged.
+- Documented the circular-fin partial-wet aggregation limitation and the scope
+  of an explicitly qualified global counterflow approximation. No new AUTO
+  approximation permission or release acceptance is implied.
 
 ## [0.9.11.1] — 2026-12-02 — Wet Hydraulic Policy Propagation
 
