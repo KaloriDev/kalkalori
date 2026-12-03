@@ -445,10 +445,11 @@ separate future extensions.
 
 The development branch contains physical section/state contracts, enthalpy
 interface coupling and opt-in Bulk-Mean/external-provider forward composition.
-Rating inverts that same network within installed area. Default Elmahdy mixed
-crossflow transport, area expansion independent of hydraulics, derived coolant
-flow and engineering wet acceptance remain release blockers. Larger built-in
-networks remain guarded after performance failures. Steam and
+Rating inverts thermal-only transport below/above installed area, including
+coupled unknown sensible-coolant flow. Representative six- and twelve-section
+networks pass after exact property reuse and larger bounded Anderson history.
+Default Elmahdy mixed-crossflow transport and engineering wet acceptance remain
+release blockers. Steam and
 evaporation AUTO routes stay explicitly guarded. No release version is changed
 until acceptance. See [the development scope](phase_change_sections.md).
 

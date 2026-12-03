@@ -11,16 +11,18 @@ The project follows **Semantic Versioning (SemVer)**:
   states and countercurrent enthalpy-interface iteration with independent
   local/global water and energy acceptance gates.
 - Added opt-in outside-condensation section composition for Bulk-Mean and
-  compatible external wet providers; built-in acceptance is limited to two or
-  three sections. Explicit legacy arrangements keep their
+  compatible external wet providers, with representative 2, 3, 6 and 12-section
+  verification. Explicit legacy arrangements keep their
   existing execution paths. The dry equal-UA topology is unchanged.
-- Added required-area inversion within the installed-area provider domain,
+- Added thermal-only local transport, exact operation-local property reuse,
+  required-area inversion below/above installed area and coupled unknown
+  sensible-coolant flow Rating on unchanged hydraulic geometry,
   section diagnostics and a resolved gas outlet state. Undefined wet scalar
   U/UA/EMTD/F quantities are identified explicitly.
 - Retained the default source-profile provider's active AUTO rejection: its
   counterflow physical contract does not establish local mixed crossflow.
-  Extended-area Rating, derived coolant flow and tube-side phase change remain
-  deferred. The authoritative version remains 0.9.11.1 pending acceptance.
+  Default-provider active AUTO, full engineering wet acceptance and tube-side
+  phase change remain deferred. The authoritative version remains 0.9.11.1 pending acceptance.
 - Preserved whole-bank dry-reference hydraulic provider policies and native
   variable-mass applicability guards; no wet pressure-drop model was added.
 

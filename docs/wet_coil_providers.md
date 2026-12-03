@@ -8,7 +8,10 @@ mixing, full serial inlet mass, resolved vapour removal and local drainage.
 The attribute is optional: existing global providers remain valid without it.
 Local applicability, timeout and independent balance checks remain mandatory.
 Section Rating can invert a compatible forward provider even when its native
-`supports_rating` flag is false, within the documented installed-area domain.
+`supports_rating` flag is false. The optional `create_section_transport()`
+boundary described in [phase-change sections](phase_change_sections.md)
+avoids whole-operation overhead and supports thermal area independent of
+installed hydraulics, including required area above installed area.
 
 `BareTubeHeatExchanger.simulate` and `.rate` accept a direct model object as
 `wet_coil_provider`. Omission or explicit `None` selects

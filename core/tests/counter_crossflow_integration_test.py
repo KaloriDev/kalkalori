@@ -17,6 +17,7 @@ from core.properties.fluids import ConstantPropertyProvider
 
 
 def exchanger(finned=False, **changes):
+    from core.heat_transfer.outside_provider import OutsideProviderPolicy
     tube = BareTube(D_i=.02, D_o=.024, length_total=2., length_effective=1.9, wall_k=20.)
     if finned:
         tube = CircularFinnedTube(core_tube=tube, D_root=.024, D_fin=.04,
@@ -26,7 +27,11 @@ def exchanger(finned=False, **changes):
                   pitch_transverse=.06, pitch_longitudinal=.052,
                   layout="staggered", n_passes_tube=4, n_passes_transverse=2)
     inputs.update(changes)
-    return BareTubeHeatExchanger(TubeBundle(**inputs))
+    # These synthetic numerical comparisons deliberately authorize the
+    # current nonisothermal hydraulic engineering extension. Selecting AUTO
+    # alone grants no permission under the public provider contract.
+    return BareTubeHeatExchanger(TubeBundle(**inputs),
+        outside_provider_policy=OutsideProviderPolicy(allow_engineering_estimates=True))
 
 
 def sides(hot_inside=True):

@@ -77,6 +77,24 @@ def test_finned_local_transport_retains_native_radial_surface():
         assert surface.fin_base_temperature <= surface.fin_tip_temperature
 
 
+def test_condensation_can_begin_after_a_dry_section():
+    hx, a, b = case(3, W=.011, hot=330.)
+    result = hx.simulate(a, b, wet_coil_provider=PROVIDER, wet_solver_options=OPTIONS)
+    assert result.section_diagnostics[0].condensate == 0
+    assert any(s.condensate > 0 for s in result.section_diagnostics[1:])
+    assert all(s.outside_physical_htc > 0 for s in result.section_diagnostics)
+    assert_balances(hx, a, b, result)
+
+
+def test_native_surface_domain_rejection_is_preserved():
+    # This independent high-effectiveness input reaches a native Bulk-Mean
+    # wall-envelope exclusion. Coupling must retain that rejection rather
+    # than adjust bounds or report an inconsistent local wet state.
+    hx, a, b = case(3, liquid_mass=.006)
+    with pytest.raises(ValueError, match='does not contain the solved global wall mean'):
+        hx.simulate(a, b, wet_coil_provider=PROVIDER, wet_solver_options=OPTIONS)
+
+
 @pytest.mark.parametrize('humidity', [.001, .018, .15])
 def test_scoped_exact_transport_properties_match_original_backend(humidity):
     hx, a, b = case(W=humidity)
