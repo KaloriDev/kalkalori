@@ -127,7 +127,7 @@ def local_wet_result(hx, dry, solution, inside_phase, outside_phase, warnings, i
         UA_process=solution.UA_effective/(1+dry.surface_margin), thermal_state=solution,
         wall_temperature_envelope=envelope,
         inside_phase_change=replace(inside_phase, Q_total=solution.Q_total, Q_sensible=solution.Q_total),
-        outside_phase_change=outside_phase, warnings=tuple(warnings),
+        outside_phase_change=outside_phase, warnings=tuple(dry.warnings)+tuple(warnings),
         wet_coil_diagnostics=dict(H_drain=drainage, native_method=outside_phase.method,
             native_residuals=solution.residuals, wet_finned_surface=wet, surface=dict(
                 wet_regime='FULLY_WET' if solution.wet_surface_fraction == 1 else 'PARTIALLY_WET',
