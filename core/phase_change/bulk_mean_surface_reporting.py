@@ -45,8 +45,9 @@ def inside_surface_envelope(hx, solution, *, inside_mean, outside_mean):
 def outside_surface_envelope(hx, solution, *, inside_mean, outside_mean, surface_margin):
     """Provider-specific metal, interface and radial diagnostics, all in K.
 
-    Bare bounds are the exact final wet-area input states. Their mean differs
-    from the solved mean only by the reported outer fixed-point residual.
+    Bare wet-area inputs remain representative 0D states. Crossflow additionally
+    exposes the corner extrema of its frozen uniform-source transport field;
+    the representative two-point proxy need not contain the area mean.
     Finned bounds are native radial metal states at the 0D mean operating point;
     an equilibrium cold-zone offset is never presented as actual metal.
     """
@@ -63,7 +64,9 @@ def outside_surface_envelope(hx, solution, *, inside_mean, outside_mean, surface
     probes = []
     if wet is None:
         downstream = ri + rw + rfo
-        for ti, to, ts in solution.surface_temperature_samples:
+        samples = (getattr(solution, 'transport_surface_temperature_samples', ())
+                   or solution.surface_temperature_samples)
+        for ti, to, ts in samples:
             q = (ts - ti) / downstream
             probes.append(WallTemperatureProbe(
                 ti, to, ti + q * ri, ts - q * rfo,
@@ -76,7 +79,9 @@ def outside_surface_envelope(hx, solution, *, inside_mean, outside_mean, surface
         ts = solution.T_wall_outside
         metal = ts - solution.Q_total * rfo
         primary, fb, ft, skin_min, skin_max, surface_mean = ts, None, None, ts, ts, ts
-        assumption = "topology_paired_0d_interface_balance_uniform_latent_source"
+        assumption = ("outside_mixed_crossflow_uniform_source_field_corners"
+            if getattr(solution, 'transport_surface_temperature_samples', ())
+            else "topology_paired_0d_interface_balance_uniform_latent_source")
     else:
         ts, metal = wet.primary_surface_temperature, wet.core_wall_temperature
         primary, fb, ft = ts, wet.fin_base_temperature, wet.fin_tip_temperature

@@ -161,6 +161,9 @@ class OutsideCondensationSolution:
     surface_temperature_samples: tuple[tuple[float, float, float], ...] = ()
     transport_gas_temperature: float | None = None
     transport_other_temperature: float | None = None
+    # Separate from the two-point wet-area proxy: actual corner bounds of
+    # the frozen uniform-source transport field, when available.
+    transport_surface_temperature_samples: tuple[tuple[float, float, float], ...] = ()
 
 
 def _solve_outside_condensation(
@@ -345,11 +348,13 @@ def _solve_outside_condensation(
         R_i = 1.0 / (alfa_i * A_i) + hx.resistance_fouling_inside * margin_factor
         R_downstream = R_i + R_w + hx.resistance_fouling_outside * margin_factor
         R_total_dry = margin_factor / local.resistance_network.UA
+        C_gas_transport = gas_capacity(enthalpy_evaluator,m_dot_dry_carrier,T_in_outside,
+            T_out_outside,W_mean,m_dot_gas_mean*cp_gas_bulk)
+        C_other_transport = coolant_caloric.capacity(T_in_inside,T_out_inside)
         transport = uniform_source_bulk_means(
             UA=1 / R_total_dry,
-            C_gas=gas_capacity(enthalpy_evaluator,m_dot_dry_carrier,T_in_outside,
-                T_out_outside,W_mean,m_dot_gas_mean*cp_gas_bulk),
-            C_other=coolant_caloric.capacity(T_in_inside,T_out_inside),
+            C_gas=C_gas_transport,
+            C_other=C_other_transport,
             T_gas_in=T_in_outside, T_other_in=T_in_inside,
             gas_film_fraction=(R_total_dry - R_downstream) / R_total_dry,
             Q_latent=latent_source,
@@ -357,6 +362,16 @@ def _solve_outside_condensation(
         )
         T_transport_gas = transport.gas_temperature
         T_transport_other = transport.other_temperature
+        transport_surface_samples = ()
+        if not is_circular_finned and resolve_thermal_topology(hx.bundle, flow_arrangement) == "crossflow":
+            from core.phase_change.bulk_mean_closure import outside_crossflow_wall_samples
+            transport_surface_samples = outside_crossflow_wall_samples(
+                UA=1/R_total_dry,
+                C_gas=C_gas_transport,
+                C_other=C_other_transport,
+                T_gas_in=T_in_outside,T_other_in=T_in_inside,
+                gas_film_fraction=(R_total_dry-R_downstream)/R_total_dry,
+                Q_latent=latent_source)
         # The inherited cold-zone offset is referenced to the terminal-mean
         # interface. Convert that coordinate to the actual area-mean interface
         # before applying it to a representative radial field. This is a
@@ -747,9 +762,13 @@ def _solve_outside_condensation(
             # The true area mean need not be the midpoint of terminal extrema.
             # Check closure of the uniform-source transport iterate instead.
             wall_envelope_center_residual = abs(Q_latent - latent_source) * R_total_dry
+            # The crossflow wet-area proxy holds coolant at its terminal
+            # arithmetic mean. It is not an extremum of the nonlinear
+            # unmixed-path field and cannot bound that field's area mean.
+            guard_temperatures = ([s[2] for s in transport_surface_samples]
+                if transport_surface_samples else [T_wall_min_iter,T_wall_max_iter])
             wall_envelope_contains_mean = (
-                T_wall_min_iter <= T_wall_mean <= T_wall_max_iter
-            )
+                min(guard_temperatures) <= T_wall_mean <= max(guard_temperatures))
         else:
             # The finned bounds are radial exposed-metal extrema, not the
             # centred endpoint-envelope proxy used by the bare 0D model.
@@ -831,6 +850,10 @@ def _solve_outside_condensation(
             surface_temperature_samples=surface_temperature_samples,
             transport_gas_temperature=T_transport_gas,
             transport_other_temperature=T_transport_other,
+            transport_surface_temperature_samples=transport_surface_samples,
+            wall_envelope_contains_mean=wall_envelope_contains_mean,
+            guard_temperature_bounds=(min(guard_temperatures),max(guard_temperatures))
+                if wet_finned_surface is None else None,
         )
         if _accepted_residuals is not None:
             # The bounded residual solver has already verified the original
@@ -920,19 +943,17 @@ def _solve_outside_condensation(
             )
         )
 
-    if solution_state["wet_finned_surface"] is None and not (
-        solution_state["wall_temperature_min"]
-        <= solution_state["T_wall_outside"]
-        <= solution_state["wall_temperature_max"]
-    ):
+    if solution_state["wet_finned_surface"] is None and not solution_state["wall_envelope_contains_mean"]:
         from core.phase_change.wet_gas_enthalpy import WetGasEnthalpyError
         raise WetGasEnthalpyError('physically_infeasible',
-            "outside_condensation_solver: final two-point wall-temperature "
+            "outside_condensation_solver: final transport wall-temperature "
             "envelope does not contain the solved global wall mean; the "
             "coupled state is not safe to report.",
             diagnostics=dict(wall_mean_K=solution_state['T_wall_outside'],
-                wall_min_K=solution_state['wall_temperature_min'],
-                wall_max_K=solution_state['wall_temperature_max'])
+                wall_min_K=solution_state['guard_temperature_bounds'][0],
+                wall_max_K=solution_state['guard_temperature_bounds'][1],
+                wet_area_proxy_min_K=solution_state['wall_temperature_min'],
+                wet_area_proxy_max_K=solution_state['wall_temperature_max'])
         )
 
     if not converged:
@@ -1069,6 +1090,7 @@ def _solve_outside_condensation(
         surface_temperature_samples=solution_state["surface_temperature_samples"],
         transport_gas_temperature=solution_state["transport_gas_temperature"],
         transport_other_temperature=solution_state["transport_other_temperature"],
+        transport_surface_temperature_samples=solution_state["transport_surface_temperature_samples"],
     )
 
 

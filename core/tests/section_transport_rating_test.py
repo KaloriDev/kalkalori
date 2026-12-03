@@ -92,13 +92,23 @@ def test_condensation_can_begin_after_a_dry_section():
     assert_balances(hx, a, b, result)
 
 
-def test_native_surface_domain_rejection_is_preserved():
-    # This independent high-effectiveness input reaches a native Bulk-Mean
-    # wall-envelope exclusion. Coupling must retain that rejection rather
-    # than adjust bounds or report an inconsistent local wet state.
+def test_high_effectiveness_mean_uses_transport_field_bounds():
+    # The former two-point crossflow proxy excluded a valid area mean.
+    # The corrected native field criterion must also close whole-HX balances.
     hx, a, b = case(3, liquid_mass=.006)
-    with pytest.raises(ValueError, match='does not contain the solved global wall mean'):
-        hx.simulate(a, b, wet_coil_provider=PROVIDER, wet_solver_options=OPTIONS)
+    result = hx.simulate(a, b, wet_coil_provider=PROVIDER, wet_solver_options=OPTIONS)
+    assert result.converged
+    assert_balances(hx, a, b, result)
+
+
+def test_native_transport_field_domain_rejection_is_preserved():
+    hx, a, b = case()
+    # An inconsistent field still fails at the native physical gate; the
+    # correction neither removes the containment check nor widens a tolerance.
+    with patch('core.phase_change.bulk_mean_closure.outside_crossflow_wall_samples',
+               return_value=((280.,310.,280.),(280.,310.,281.))):
+        with pytest.raises(ValueError, match='does not contain the solved global wall mean'):
+            hx.simulate(a, b, wet_coil_provider=PROVIDER, wet_solver_options=OPTIONS)
 
 
 @pytest.mark.parametrize('backend', ['iapws', 'coolprop'])
