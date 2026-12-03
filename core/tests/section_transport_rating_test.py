@@ -13,9 +13,15 @@ from core.heat_transfer.wet_coil_solver import _solve_budget
 from core.properties._operation_cache import section_property_scope, _active
 
 
-@pytest.mark.parametrize('scale,unknown_mass', [(1.3, False), (.8, True), (1.3, True)])
-def test_required_area_and_coupled_coolant_flow(scale, unknown_mass):
+@pytest.mark.parametrize('scale,unknown_mass,backend', [
+    (1.3, False, 'iapws'), (.8, True, 'iapws'), (1.3, True, 'iapws'), (1.3, True, 'coolprop')])
+def test_required_area_and_coupled_coolant_flow(scale, unknown_mass, backend):
     hx, a, b = case()
+    if backend == 'coolprop':
+        from core.properties.coolprop_backend import CoolPropFluidProvider
+        from core.models.simulation import HXSideInput
+        a = HXSideInput(CoolPropFluidProvider('Water'),a.m_dot,a.T_in,a.p,
+                        phase_change_mode=a.phase_change_mode)
     forward = simulate_sections(hx, a, b, provider=PROVIDER, settings=PhaseChangeSettings(),
         context=_solve_budget(OPTIONS), area_scale=scale, _assemble_result=False)
     inside = BalanceSideSpec(a.provider, a.p, None if unknown_mass else a.m_dot,
@@ -93,6 +99,43 @@ def test_native_surface_domain_rejection_is_preserved():
     hx, a, b = case(3, liquid_mass=.006)
     with pytest.raises(ValueError, match='does not contain the solved global wall mean'):
         hx.simulate(a, b, wet_coil_provider=PROVIDER, wet_solver_options=OPTIONS)
+
+
+@pytest.mark.parametrize('backend', ['iapws', 'coolprop'])
+def test_sensible_water_interface_bounds_exclude_latent_enthalpy(backend):
+    from core.properties.coolprop_backend import CoolPropFluidProvider
+    from core.properties.water import IAPWS97WaterSteamProvider, water_saturation_temperature
+    from core.models.simulation import HXSideInput
+    hx, a, b = case(hot=430.)
+    provider = IAPWS97WaterSteamProvider() if backend == 'iapws' else CoolPropFluidProvider('Water')
+    a = HXSideInput(provider, a.m_dot, a.T_in, a.p, phase_change_mode=a.phase_change_mode)
+    class BoundsChecked(Exception):
+        pass
+    def inspect(*args, enthalpy_bounds, **kwargs):
+        native_inlet_h = provider.full_at(a.T_in, a.p).h
+        upper_temperature = provider.temperature_from_h_p(native_inlet_h+enthalpy_bounds[1], a.p)
+        saturation = (provider.saturation_temperature(a.p) if backend == 'coolprop'
+                      else water_saturation_temperature(a.p))
+        assert a.T_in < upper_temperature < saturation
+        raise BoundsChecked
+    with patch('core.phase_change.counter_crossflow.solve_section_network', side_effect=inspect):
+        with pytest.raises(BoundsChecked):
+            simulate_sections(hx, a, b, provider=PROVIDER, settings=PhaseChangeSettings(),
+                              context=_solve_budget(OPTIONS), _assemble_result=False)
+
+
+def test_coolprop_water_local_condensation_keeps_its_sensible_backend():
+    from core.properties.coolprop_backend import CoolPropFluidProvider
+    from core.models.simulation import HXSideInput
+    hx, a, b = case(hot=430., W=.03)
+    provider = CoolPropFluidProvider('Water')
+    a = HXSideInput(provider, a.m_dot, a.T_in, a.p, phase_change_mode=a.phase_change_mode)
+    result = simulate_sections(hx, a, b, provider=PROVIDER,
+        settings=PhaseChangeSettings(), context=_solve_budget(OPTIONS), _assemble_result=False)
+    qliquid = a.m_dot*(provider.full_at(result.T_out_inside, a.p).h-provider.full_at(a.T_in,a.p).h)
+    assert abs(qliquid-result.q) < OPTIONS.energy_tolerance_W
+    assert any(s.condensate > 0 for s in result.records)
+    assert all(s.liquid_outlet.temperature < provider.saturation_temperature(a.p) for s in result.records)
 
 
 @pytest.mark.parametrize('humidity', [.001, .018, .15])

@@ -151,10 +151,9 @@ def simulate_sections(hx, inside, outside, *, provider, settings, context,
     adapter = InsideWallAdapter(hx.bundle, inside.provider, inside.m_dot, inside.p)
     # A relative enthalpy coordinate avoids depending on a liquid's arbitrary
     # caloric datum; stored boundary states still retain the native datum.
-    hot_bound = outside.T_in
-    from core.properties.water import IAPWS97WaterSteamProvider
-    if isinstance(inside.provider, IAPWS97WaterSteamProvider):
-        hot_bound = min(hot_bound, inside.provider.state(p=inside.p, x=0.).T-1e-5)
+    from core.phase_change.capability import sensible_coolant_temperature_limit
+    hot_bound = sensible_coolant_temperature_limit(inside.provider,
+        T_in=inside.T_in, hot=outside.T_in, p=inside.p)
     upper = adapter.enthalpy_difference(inside.T_in, hot_bound)
     def temperature(h):
         if h == 0:

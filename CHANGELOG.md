@@ -25,6 +25,9 @@ The project follows **Semantic Versioning (SemVer)**:
   phase change remain deferred. The authoritative version remains 0.9.11.1 pending acceptance.
 - Preserved whole-bank dry-reference hydraulic provider policies and native
   variable-mass applicability guards; no wet pressure-drop model was added.
+- Kept sensible-water interface searches on the configured IAPWS/CoolProp
+  liquid domain, including native PT saturation ambiguity; retained wall-domain
+  rejections with explicit diagnostic bounds.
 
 ## [0.9.11.1] — 2026-12-02 — Wet Hydraulic Policy Propagation
 

@@ -46,7 +46,8 @@ def assert_balances(hx, a, b, r):
     cap = detect_phase_change_capability(b.provider)
     evaluator = WetGasEnthalpyEvaluator(b.p, cap)
     pc = r.outside_phase_change
-    qliquid = a.m_dot*(a.provider.state(T=r.T_out_inside, p=a.p).h-a.h_in)
+    qliquid = a.m_dot*(a.provider.full_at(r.T_out_inside, a.p).h
+                      -a.provider.full_at(a.T_in, a.p).h)
     gasheat = b.m_dot/(1+cap.W_in)*(evaluator.enthalpy(b.T_in, cap.W_in)
                -evaluator.enthalpy(r.T_out_outside, pc.W_out))
     assert abs(gasheat-qliquid-pc.H_drain) < OPTIONS.energy_tolerance_W

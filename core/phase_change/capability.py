@@ -248,6 +248,34 @@ def pure_water_saturation_temperature(provider: object, *, p: float) -> float | 
     return None
 
 
+def sensible_coolant_temperature_limit(provider, *, T_in, hot, p, padding_K=1e-5):
+    """A backend-resolvable liquid endpoint for a sensible thermal search.
+
+    CoolProp's unqualified PT interface has a small saturation ambiguity band.
+    Probe progressively farther below saturation when needed, using the same
+    provider. This bounds a search only; no accepted outlet is clamped, no
+    backend/phase is substituted, and physical convergence controls are unchanged.
+    """
+    saturation = pure_water_saturation_temperature(provider, p=p)
+    if saturation is None or T_in >= saturation:
+        return hot
+    for _ in range(12):
+        candidate = min(hot, saturation-padding_K)
+        if candidate <= T_in:
+            raise ValueError('No backend-resolvable sensible coolant temperature interval below saturation.')
+        try:
+            provider.at(T=candidate, p=p)
+        except ValueError:
+            # Only a saturation-endpoint probe may move. An unrelated error
+            # at a prescribed, lower hot-stream temperature is authoritative.
+            if candidate != saturation-padding_K:
+                raise
+            padding_K *= 10
+            continue
+        return candidate
+    raise ValueError('Cannot resolve a sensible coolant search endpoint with the configured provider.')
+
+
 def guard_pure_water_single_phase_provider(
     provider: object,
     *,

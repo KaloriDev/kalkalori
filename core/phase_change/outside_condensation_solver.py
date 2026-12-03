@@ -304,11 +304,9 @@ def _solve_outside_condensation(
     h_in_outside = enthalpy_evaluator.enthalpy(T_in_outside, W_in)
     finned_wet_zone_fallback_locked = _finned_fallback_locked
     latent_source = 0.0
-    from core.phase_change.capability import pure_water_saturation_temperature
-    coolant_saturation = pure_water_saturation_temperature(inside_provider, p=p_inside)
-    coolant_upper = T_in_outside
-    if coolant_saturation is not None and T_in_inside < coolant_saturation:
-        coolant_upper = min(coolant_upper, coolant_saturation - 1e-6)
+    from core.phase_change.capability import sensible_coolant_temperature_limit
+    coolant_upper = sensible_coolant_temperature_limit(inside_provider,
+        T_in=T_in_inside, hot=T_in_outside, p=p_inside, padding_K=1e-6)
     from core.heat_transfer.wet_coil_adapters import InsideWallAdapter
     coolant_caloric = InsideWallAdapter(bundle, inside_provider, m_dot_inside, p_inside)
     if _trial_state is not None:
@@ -927,10 +925,14 @@ def _solve_outside_condensation(
         <= solution_state["T_wall_outside"]
         <= solution_state["wall_temperature_max"]
     ):
-        raise ValueError(
+        from core.phase_change.wet_gas_enthalpy import WetGasEnthalpyError
+        raise WetGasEnthalpyError('physically_infeasible',
             "outside_condensation_solver: final two-point wall-temperature "
             "envelope does not contain the solved global wall mean; the "
-            "coupled state is not safe to report."
+            "coupled state is not safe to report.",
+            diagnostics=dict(wall_mean_K=solution_state['T_wall_outside'],
+                wall_min_K=solution_state['wall_temperature_min'],
+                wall_max_K=solution_state['wall_temperature_max'])
         )
 
     if not converged:

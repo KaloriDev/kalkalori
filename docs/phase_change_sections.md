@@ -43,6 +43,9 @@ surface enthalpy; no carryover is introduced. Liquid h uses the native provider,
 or an explicitly identified cp-integral datum if native h is unavailable.
 The reusable steam-state constructor accepts a resolved authoritative state,
 including h and quality. It does not enable a steam section model.
+Sensible water search bounds stay below saturation in the configured backend.
+Backend-specific PT ambiguity near saturation is handled by probing a valid
+search endpoint; accepted temperatures are never clipped or moved.
 
 Thermodynamic pressure remains constant on each side under the established
 0D pressure contract. Reported pressure loss is diagnostic and is not silently
@@ -177,6 +180,9 @@ round trips. A separate case starts condensation downstream of a dry section;
 native annular-fin surface balances are retained. High-effectiveness native
 wall-envelope exclusions remain rejections. These checks are numerical
 verification, not experimental validation.
+Native wall-envelope failures carry their actual mean/minimum/maximum values
+as diagnostics. Such a failure excludes the candidate; it does not by itself
+prove that the prescribed engineering process is physically impossible.
 Earlier larger-network and inverse trials exceeded the shared 300-second
 budget. Thermal-only transport, exact property reuse and larger bounded
 Anderson history now permit representative six- and twelve-section runs.
