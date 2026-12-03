@@ -21,6 +21,7 @@ from core.phase_change.section_states import sensible_state, wet_gas_state
 from core.phase_change.types import PhaseChangeMode, PhaseChangeDirection
 from core.phase_change.wet_gas_composition import wet_gas_provider_at_water_ratio
 from core.phase_change.wet_gas_enthalpy import WetGasEnthalpyEvaluator
+from core.properties._operation_cache import section_property_scope
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,40 @@ class WetSectionDiagnostic:
     provider_process_conductance: float
     conductance_basis: str
     pressure_reference_states: tuple
+    wet_finned_surface: object | None = None
+
+
+@dataclass(frozen=True)
+class SectionThermalSolution:
+    """Accepted forward physics retained for inverse trials; no hydraulics."""
+    inside: object
+    outside: object
+    records: tuple
+    network: object
+    capability: object
+    evaluator: object
+    scale: float
+    surface_margin: float
+    interfaces: tuple
+
+    @property
+    def q(self):
+        return sum(r.heat for r in self.records)
+
+    @property
+    def T_out_inside(self):
+        return self.records[0].liquid_outlet.temperature
+
+    @property
+    def T_out_outside(self):
+        return self.records[-1].gas_outlet.temperature
+
+    def report(self, hx, context, **options):
+        result = _assemble(hx, self.inside, self.outside, self.records, self.network,
+            self.capability, self.evaluator, scale=self.scale,
+            surface_margin=self.surface_margin, context=context, **options)
+        result.wet_coil_diagnostics['convergence']['interface_inlet_enthalpies_J_kg'] = self.interfaces
+        return result
 
 
 def _input_at(side, temperature, *, provider=None, mass=None):
@@ -65,8 +100,10 @@ def _input_at(side, temperature, *, provider=None, mass=None):
         phase_change_mode=side.phase_change_mode)
 
 
+@section_property_scope
 def simulate_sections(hx, inside, outside, *, provider, settings, context,
-                      area_scale=1., surface_margin=0., _initial_interfaces=None, **options):
+                      area_scale=1., surface_margin=0., _initial_interfaces=None,
+                      _assemble_result=True, **options):
     """Compose local providers, preserving full serial mass flows and areas."""
     from core.phase_change.wet_coil_provider import WetCoilProviderUnsupportedError
     from core.models.simulation import HXSimulationResult
@@ -78,7 +115,10 @@ def simulate_sections(hx, inside, outside, *, provider, settings, context,
             "cannot be treated as an outside-mixed crossflow section.")
     if not isfinite(surface_margin) or surface_margin < 0:
         raise ValueError("surface_margin must be non-negative and finite")
-    if not isfinite(area_scale) or not 0 < area_scale <= 1:
+    local_factory = getattr(provider, 'create_section_transport', None)
+    if not isfinite(area_scale) or area_scale <= 0:
+        raise ValueError('area_scale must be positive and finite')
+    if area_scale > 1 and local_factory is None:
         raise WetCoilProviderUnsupportedError(
             "Section provider API currently supports required thermal area up to installed area only.")
     if not options.get('iterate', True):
@@ -149,22 +189,31 @@ def simulate_sections(hx, inside, outside, *, provider, settings, context,
     local_options.update(temperature_tolerance_K=local_temperature,
                          relative_duty_tolerance=local_relative_duty, relative_alfa_tolerance=1e-7,
                          max_iter=max(60, local_options.get('max_iter', 30)))
+    transports = None if local_factory is None else tuple(local_factory(
+        local, settings=local_settings, context=context, **local_options) for local in local_hxs)
     if _initial_interfaces is None and n > 1:
         # A single existing dry solve is an initializer only. Starting all
         # interfaces at the cold inlet requires a warming front to traverse N
         # complete provider marches. A bounded dry duty profile avoids that
         # costly cold start without supplying any accepted wet conductance.
-        from core.heat_transfer.streams import SensibleHeatStream
-        from core.properties.adapters import to_internal_fluid_props, to_outside_fluid_props
+        from core.heat_transfer.thermal_iteration import _evaluate_local_wall_state
+        from core.heat_transfer.ntu import effectiveness_ntu
         ip = inside.provider.at(inside.T_in, inside.p)
         op = outside.provider.at(outside.T_in, outside.p)
-        predictor = hx.solve(SensibleHeatStream(outside.m_dot*op.cp, outside.T_in),
-            SensibleHeatStream(inside.m_dot*ip.cp, inside.T_in),
-            m_dot_tube_side=inside.m_dot, tube_side_props=to_internal_fluid_props(ip),
-            m_dot_outside=outside.m_dot, outside_props=to_outside_fluid_props(op),
-            **{k:v for k,v in options.items() if k in ('K_inlet','K_outlet','K_turn',
-                'euler_provider','finned_heat_transfer_provider','finned_pressure_drop_provider')})
-        initial_heat = max(0., min(predictor.Q*scale/inside.m_dot, upper*.95))
+        local = _evaluate_local_wall_state(hx,
+            m_dot_inside=inside.m_dot, m_dot_outside=outside.m_dot,
+            inside_provider=inside.provider, outside_provider=outside.provider,
+            inside_bulk_temperature=inside.T_in, outside_bulk_temperature=outside.T_in,
+            p_inside=inside.p, p_outside=outside.p,
+            inside_wall_temperature=None, outside_wall_temperature=None,
+            euler_provider=options.get('euler_provider', 'zukauskas'),
+            finned_heat_transfer_provider=options.get('finned_heat_transfer_provider', 'auto'))
+        ci, co = inside.m_dot*ip.cp, outside.m_dot*op.cp
+        from core.geometry._thermal_topology import resolve_thermal_topology
+        eps = effectiveness_ntu(co, ci, local.resistance_network.UA,
+            flow_arrangement=resolve_thermal_topology(hx.bundle), C_inside=ci, C_outside=co)
+        dry_heat = eps*min(ci,co)*(outside.T_in-inside.T_in)
+        initial_heat = max(0., min(dry_heat*scale/inside.m_dot, upper*.95))
         _initial_interfaces = tuple(initial_heat*(n-j-1)/n for j in range(n-1))
         context.check(section_initialization='bounded_existing_dry_duty_profile')
 
@@ -181,10 +230,14 @@ def simulate_sections(hx, inside, outside, *, provider, settings, context,
             provider_evaluations += 1
             context.check(section_provider_evaluations=provider_evaluations)
             started = monotonic()
-            result = provider.simulate(local, liquid, gas, settings=local_settings,
-                wet_solver_options=controls, context=context, **local_options)
+            if transports is None:
+                result = provider.simulate(local, liquid, gas, settings=local_settings,
+                    wet_solver_options=controls, context=context, **local_options)
+            else:
+                result = transports[j].solve(liquid, gas, thermal_area_scale=scale)
             context.check(last_section_provider_elapsed_s=monotonic()-started)
-            if not isinstance(result, HXSimulationResult) or not result.converged:
+            from core.phase_change.local_transport import LocalTransportResult
+            if not isinstance(result, (HXSimulationResult, LocalTransportResult)) or not result.converged:
                 raise WetCoilConvergenceError(f"Wet provider failed in section {j}.")
             phase = result.outside_phase_change
             if phase is None or not phase.converged or phase.W_out is None:
@@ -237,17 +290,39 @@ def simulate_sections(hx, inside, outside, *, provider, settings, context,
             d.get('surface', {}).get('wet_regime', 'WET' if pc.active else 'DRY'),
             water_error, energy_error, d, r.UA_process, r.ua_reporting_basis,
             (() if pressure_reference is None else
-             (pressure_reference.inlet, pressure_reference.midpoint, pressure_reference.outlet))))
-    result = _assemble(hx, inside, outside, records, solution, cap, evaluator,
-                       scale=scale, surface_margin=surface_margin, context=context, **options)
-    result.wet_coil_diagnostics['convergence']['interface_inlet_enthalpies_J_kg'] = tuple(
+             (pressure_reference.inlet, pressure_reference.midpoint, pressure_reference.outlet)),
+            wet_finned_surface=pc.wet_finned_surface))
+    interfaces = tuple(
         adapter.enthalpy_difference(inside.T_in, entry[1].T_in) for entry in solution.sections[:-1])
+    _check_balances(hx, inside, records, context)
+    forward = SectionThermalSolution(inside, outside, tuple(records), solution, cap,
+                                    evaluator, scale, surface_margin, interfaces)
+    if not _assemble_result:
+        return forward
+    result = forward.report(hx, context, **options)
     if surface_margin:
         full = simulate_sections(hx, inside, outside, provider=provider, settings=settings,
                                  context=context, area_scale=area_scale, **options)
         result = replace(result, Q_full=full.q)
         result.wet_coil_diagnostics['full_area_provider_evaluations'] = full.wet_coil_diagnostics['convergence']['provider_evaluations']
     return result
+
+
+def _check_balances(hx, inside, records, context):
+    """Independent endpoint/drain check, including non-reporting inverse trials."""
+    first, last = records[0], records[-1]
+    adapter = InsideWallAdapter(hx.bundle, inside.provider, inside.m_dot, inside.p)
+    cold_heat = inside.m_dot*adapter.enthalpy_difference(inside.T_in, first.liquid_outlet.temperature)
+    drain = sum(r.drainage_enthalpy for r in records)
+    water_error = (first.gas_inlet.water_vapor_mass_flow-last.gas_outlet.water_vapor_mass_flow
+                   -sum(r.condensate for r in records))
+    energy_error = first.gas_inlet.dry_carrier_mass_flow*(
+        first.gas_inlet.specific_enthalpy-last.gas_outlet.specific_enthalpy)-cold_heat-drain
+    if (max(abs(energy_error), abs(cold_heat-sum(r.heat for r in records))) > context.options.energy_tolerance_W
+            or abs(water_error) > context.options.mass_tolerance_kg_s):
+        raise WetCoilConvergenceError(f'Global section balances failed: energy={energy_error:.9g} W, '
+                                      f'water={water_error:.9g} kg/s.')
+    return cold_heat, drain, water_error, energy_error
 
 
 def _assemble(hx, inside, outside, records, solution, cap, evaluator, *,
@@ -262,17 +337,10 @@ def _assemble(hx, inside, outside, records, solution, cap, evaluator, *,
     first, last = records[0], records[-1]
     q = sum(r.heat for r in records)
     cold_out, gas_out = first.liquid_outlet, last.gas_outlet
-    adapter = InsideWallAdapter(hx.bundle, inside.provider, inside.m_dot, inside.p)
-    cold_heat = inside.m_dot*adapter.enthalpy_difference(inside.T_in, cold_out.temperature)
-    drain = sum(r.drainage_enthalpy for r in records)
+    cold_heat, drain, water_error, energy_error = _check_balances(hx, inside, records, context)
     condensate = sum(r.condensate for r in records)
     md = first.gas_inlet.dry_carrier_mass_flow
-    water_error = first.gas_inlet.water_vapor_mass_flow-gas_out.water_vapor_mass_flow-condensate
-    energy_error = md*(first.gas_inlet.specific_enthalpy-gas_out.specific_enthalpy)-cold_heat-drain
     controls = context.options
-    if max(abs(energy_error), abs(cold_heat-q)) > controls.energy_tolerance_W or abs(water_error) > controls.mass_tolerance_kg_s:
-        raise WetCoilConvergenceError(f"Global section balances failed: energy={energy_error:.9g} W, "
-                                      f"liquid={cold_heat-q:.9g} W, water={water_error:.9g} kg/s.")
     ti, to = (inside.T_in+cold_out.temperature)/2, (outside.T_in+gas_out.temperature)/2
     wm = (cap.W_in+gas_out.humidity_ratio)/2
     op = wet_gas_provider_at_water_ratio(cap, wm)
@@ -424,82 +492,143 @@ def _assemble(hx, inside, outside, records, solution, cap, evaluator, *,
         resolved_outside_outlet_state=gas_out, inside_input=inside, outside_input=outside)
 
 
+@section_property_scope
 def rate_sections(hx, inside, outside, *, provider, settings, context,
                   Q=None, effectiveness=None, include_simulation=False,
                   over_specified_tolerance=1e-3, **options):
-    """Strict inverse of the same installed-area section network.
-
-    The existing Simulation provider contract can reserve area but cannot
-    expand thermal area independently of its hydraulic geometry. Retain an
-    explicit applicability guard for that part of the Rating domain.
-    """
+    """Invert physical section transport on a fixed installed flow geometry."""
     from core.models.rating import HXRatingResult
     from core.models.heat_balance import ClosedBalance, ClosedBalanceSide
-    from core.phase_change.wet_coil_integration import WetRatingIncompatibilityError
+    from core.phase_change.wet_coil_integration import WetRatingIncompatibilityError, _validate_rating_inputs
     from core.phase_change.wet_coil_provider import WetCoilProviderUnsupportedError
-    if inside.m_dot is None or outside.m_dot is None or outside.T_out is None:
-        raise WetCoilProviderUnsupportedError(
-            "Section Rating currently requires both mass flows and outside.T_out; derived inside flow is unsupported.")
+    _validate_rating_inputs(inside, outside)
     if effectiveness is not None:
         raise WetCoilProviderUnsupportedError("Section wet Rating does not define a whole-exchanger effectiveness.")
     if Q is not None and (not isfinite(Q) or Q <= 0):
         raise WetRatingIncompatibilityError("Prescribed section Rating duty must be positive and finite.")
     if not inside.T_in < outside.T_out < outside.T_in:
         raise WetRatingIncompatibilityError("Section Rating outlet target must lie between inlet temperatures.")
-    a, b = _input_at(inside, inside.T_in), _input_at(outside, outside.T_in)
+    from math import exp, log
+    import numpy as np
+    b = _input_at(outside, outside.T_in)
     cache = {}
-    def trial(scale):
-        context.check(rating_area_scale=scale)
-        if scale not in cache:
+    def trial(scale, mass):
+        context.check(rating_area_scale=scale, rating_coolant_mass_flow=mass)
+        key = (float(scale), float(mass))
+        if key not in cache:
             initial = None
             if cache:
-                nearest = min(cache, key=lambda x: abs(x-scale))
-                initial = tuple(h*min(1., scale/nearest) for h in
-                    cache[nearest].wet_coil_diagnostics['convergence']['interface_inlet_enthalpies_J_kg'])
-            cache[scale] = simulate_sections(hx, a, b, provider=provider, settings=settings,
-                context=context, area_scale=scale, _initial_interfaces=initial, **options)
-        return cache[scale]
-    def residual(scale):
-        value = trial(scale).T_out_outside-outside.T_out
+                nearest = min(cache, key=lambda k: abs(log(k[0]/scale))+abs(log(k[1]/mass)))
+                initial = tuple(h*min(1., scale/nearest[0]) for h in cache[nearest].interfaces)
+            a = _input_at(inside, inside.T_in, mass=mass)
+            cache[key] = simulate_sections(hx, a, b, provider=provider, settings=settings,
+                context=context, area_scale=scale, _initial_interfaces=initial,
+                _assemble_result=False, **options)
+        return cache[key]
+    root_tolerance = min(1e-5, context.options.outlet_temperature_tolerance_K/1000)
+    def residual(scale, mass):
+        value = trial(scale, mass).T_out_outside-outside.T_out
         # Stop the scalar inverse on a strict physical outlet residual, before
         # roundoff in converged local solves causes repeated area trials.
-        return 0. if abs(value) <= min(1e-5, context.options.outlet_temperature_tolerance_K/1000) else value
-    full = trial(1.)
-    tol = min(1e-6, context.options.outlet_temperature_tolerance_K/10)
-    if full.T_out_outside > outside.T_out+tol:
-        raise WetCoilProviderUnsupportedError(
-            "Rating target requires more than the installed area; the local provider API cannot expand thermal area independently of installed hydraulics.")
-    if abs(full.T_out_outside-outside.T_out) <= tol:
-        scale = 1.
-    else:
-        lower = .5
-        for _ in range(24):
-            if residual(lower) >= 0:
-                break
-            lower /= 2
+        return 0. if abs(value) <= root_tolerance else value
+    if inside.m_dot is not None:
+        mass = inside.m_dot
+        value = residual(1., mass)
+        if value == 0:
+            scale = 1.
         else:
-            raise WetRatingIncompatibilityError("Cannot bracket the section Rating area within the provider domain.")
-        scale = brentq(residual, lower, 1., xtol=2e-8, rtol=2e-8)
-    result = trial(scale)
-    if abs(result.T_out_outside-outside.T_out) > context.options.outlet_temperature_tolerance_K:
+            previous = (1., value)
+            direction = 2. if value > 0 else .5
+            for step in range(24):
+                candidate = previous[0]*direction
+                if candidate > 1 and not hasattr(provider, 'create_section_transport'):
+                    raise WetCoilProviderUnsupportedError(
+                        'Required area exceeds installed area; selected provider has no independent local thermal-area contract.')
+                try:
+                    current = residual(candidate, mass)
+                except (ValueError, WetCoilConvergenceError) as exc:
+                    from core.heat_transfer.wet_coil_solver import WetCoilTimeoutError
+                    if isinstance(exc, (WetCoilTimeoutError, WetCoilProviderUnsupportedError)):
+                        raise
+                    invalid = candidate
+                    for _ in range(18):
+                        candidate = (previous[0]*invalid)**.5
+                        try:
+                            current = residual(candidate, mass)
+                        except (ValueError, WetCoilConvergenceError) as inner:
+                            if isinstance(inner, (WetCoilTimeoutError, WetCoilProviderUnsupportedError)):
+                                raise
+                            invalid = candidate
+                            continue
+                        if current*previous[1] <= 0:
+                            break
+                        previous = (candidate, current)
+                    else:
+                        raise WetRatingIncompatibilityError(
+                            'Required target lies beyond the admissible section transport domain.') from exc
+                if current*previous[1] <= 0:
+                    lower, upper = sorted((candidate, previous[0]))
+                    scale = brentq(lambda s: residual(s, mass), lower, upper, xtol=2e-8, rtol=2e-8)
+                    break
+                previous = (candidate, current)
+            else:
+                raise WetRatingIncompatibilityError('Cannot bracket a physically attainable section Rating target.')
+    else:
+        # Condensation/drainage enters the seed as well as EVERY accepted
+        # forward trial. The seed is a cold-surface bound, never a closed duty.
+        from core.heat_transfer.wet_coil_adapters import WetGasThermodynamics
+        cap = detect_phase_change_capability(outside.provider)
+        thermo = WetGasThermodynamics(outside.p, cap, _reuse_inverse_state=True)
+        wc = min(cap.W_in, thermo.saturation_humidity(inside.T_in))
+        md = outside.m_dot/(1+cap.W_in)
+        q_bound = md*(thermo.enthalpy(outside.T_in, cap.W_in)
+            -thermo.enthalpy(outside.T_out, wc)
+            -(cap.W_in-wc)*thermo.condensate_enthalpy(inside.T_in))
+        caloric = InsideWallAdapter(hx.bundle, inside.provider, 1., inside.p)
+        mass0 = q_bound/caloric.enthalpy_difference(inside.T_in, inside.T_out)
+        if not isfinite(mass0) or mass0 <= 0:
+            raise WetRatingIncompatibilityError('Rating has no positive coolant-flow energy bound.')
+        def residuals(z):
+            context.check(rating_joint_trial=tuple(z))
+            r = trial(exp(z[0]), exp(z[1]))
+            return np.array([r.T_out_outside-outside.T_out, r.T_out_inside-inside.T_out])
+        origin = np.array([0., log(mass0)])
+        upper_area = 10. if hasattr(provider, 'create_section_transport') else 0.
+        from core.phase_change.section_rating import solve_target_pair
+        solved = solve_target_pair(residuals, origin,
+            bounds=([-10., origin[1]-10.], [upper_area, origin[1]+10.]),
+            tolerance=root_tolerance, context=context)
+        scale, mass = map(exp, solved)
+    forward = trial(scale, mass)
+    if abs(forward.T_out_outside-outside.T_out) > context.options.outlet_temperature_tolerance_K:
         raise WetCoilConvergenceError("Section Rating outlet target did not converge.")
-    if inside.T_out is not None and abs(result.T_out_inside-inside.T_out) > context.options.outlet_temperature_tolerance_K:
+    if inside.T_out is not None and abs(forward.T_out_inside-inside.T_out) > context.options.outlet_temperature_tolerance_K:
         raise WetRatingIncompatibilityError("Prescribed section Rating inside outlet conflicts with the coupled wet solution.")
-    if Q is not None and abs(Q-result.q) > max(context.options.energy_tolerance_W, abs(Q)*1e-7):
+    if Q is not None and abs(Q-forward.q) > max(context.options.energy_tolerance_W, abs(Q)*1e-7):
         raise WetRatingIncompatibilityError("Prescribed section Rating duty conflicts with the coupled wet solution.")
+    result = forward.report(hx, context, **options)
     ci = result.q/(result.T_out_inside-inside.T_in)
     co = result.q/(outside.T_in-result.T_out_outside)
     balance = ClosedBalance(
-        ClosedBalanceSide(inside.provider, inside.p, inside.m_dot, inside.T_in,
-                          result.T_out_inside, ci/inside.m_dot, ci),
+        ClosedBalanceSide(inside.provider, inside.p, mass, inside.T_in,
+                          result.T_out_inside, ci/mass, ci),
         ClosedBalanceSide(outside.provider, outside.p, outside.m_dot, outside.T_in,
                           result.T_out_outside, co/outside.m_dot, co),
         False, result.q, float('nan'), float('nan'))
     d = dict(result.wet_coil_diagnostics, required_area_scale=scale,
         rating_forward_evaluations=len(cache),
-        rating_provider_evaluations=sum(v.wet_coil_diagnostics['convergence']['provider_evaluations'] for v in cache.values()),
+        rating_provider_evaluations=sum(v.network.evaluations for v in cache.values()),
+        rating_coolant_mass_flow=mass,
+        rating_joint_iterations=context.diagnostics.get('rating_joint_iterations', 0),
+        rating_rejected_trials=context.diagnostics.get('rating_rejected_trials', 0),
         physical_surface_overdesign=1/scale-1,
         margin_basis='installed_area / required_area - 1; UA margin undefined')
+    # Installed Simulation is a fresh physical solve at scale=1, with the
+    # resolved flow. Required-area trials never change hydraulic geometry.
+    full = None
+    if include_simulation:
+        full = simulate_sections(hx, _input_at(inside, inside.T_in, mass=mass), b,
+            provider=provider, settings=settings, context=context, **options)
     return HXRatingResult(overdesign_factor=1/scale-1, ua_margin=float('nan'),
         A_o=hx.bundle.total_outer_area, A_required=hx.bundle.total_outer_area*scale,
         UA_required=float('nan'), UA_actual=float('nan'), U_mean=float('nan'), EMTD=float('nan'),

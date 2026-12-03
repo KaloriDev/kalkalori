@@ -136,9 +136,10 @@ class BulkMeanAnalogyWetCoilProvider:
     supports_simulation: bool = True
     supports_rating: bool = False
     supports_crossflow_sections: bool = True
-    # Larger physical networks remain a development acceptance blocker: the
-    # current whole-operation adapter repeatedly spends its budget locally.
-    max_crossflow_sections: int = 3
+
+    def create_section_transport(self, hx, *, settings, context, **options):
+        from core.phase_change.local_transport import BulkMeanSectionTransport
+        return BulkMeanSectionTransport(hx, settings=settings, context=context, **options)
 
     def is_applicable(self, hx, inside, outside, *, settings, **options):
         from core.geometry.tube import TubeSurfaceType

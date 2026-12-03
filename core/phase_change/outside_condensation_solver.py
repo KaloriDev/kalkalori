@@ -197,6 +197,7 @@ def _solve_outside_condensation(
     _accepted_residuals=None,
     _enthalpy_evaluator=None,
     _finned_fallback_locked=False,
+    _thermal_area_scale=None,
 ) -> OutsideCondensationSolution:
     """Iteratively solve the coupled outside condensation state.
 
@@ -213,7 +214,11 @@ def _solve_outside_condensation(
     areas describe the active process surface.
     """
     _validate_positive(lewis_number, "lewis_number")
-    if not math.isfinite(surface_margin) or surface_margin < 0.0:
+    if _thermal_area_scale is not None:
+        if not math.isfinite(_thermal_area_scale) or _thermal_area_scale <= 0:
+            raise ValueError('Internal thermal area multiplier must be positive and finite.')
+        surface_margin = 1/_thermal_area_scale-1
+    elif not math.isfinite(surface_margin) or surface_margin < 0.0:
         raise ValueError("surface_margin must be a non-negative finite value.")
     if max_iterations <= 0:
         raise ValueError("max_iterations must be > 0.")

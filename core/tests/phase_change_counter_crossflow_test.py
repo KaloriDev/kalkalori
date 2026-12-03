@@ -75,7 +75,7 @@ def assert_balances(hx, a, b, r):
             assert abs(s.liquid_outlet.specific_enthalpy-previous.liquid_inlet.specific_enthalpy)*a.m_dot < OPTIONS.energy_tolerance_W
 
 
-@pytest.mark.parametrize('n', [2,3])
+@pytest.mark.parametrize('n', [2,3,6])
 @pytest.mark.parametrize('carrier', [None, {'N2':.74, 'O2':.12, 'CO2':.14}], ids=['humid_air','combustion_carrier'])
 def test_real_provider_mass_species_energy_and_order(n, carrier):
     hx, a, b = case(n, carrier=carrier)
@@ -153,10 +153,11 @@ def test_nonexact_partition_keeps_explicit_legacy_override():
     assert explicit.converged and not explicit.section_diagnostics
 
 
-def test_larger_builtin_composition_retains_unverified_performance_guard():
-    hx,a,b=case(6)
-    with pytest.raises(WetCoilProviderUnsupportedError,match='at most 3 physical sections'):
-        simulate(hx,a,b)
+def test_larger_builtin_transport_has_no_arbitrary_section_limit():
+    hx,a,b=case(12)
+    r = simulate(hx,a,b)
+    assert r.n_thermal_sections == 12
+    assert_balances(hx,a,b,r)
 
 
 def test_dry_screen_preserves_explicit_auto_override():
@@ -202,9 +203,9 @@ def test_external_provider_opt_in_preserves_context_geometry_and_serial_flow():
 def test_unsupported_rating_inputs_and_shared_timeout_are_explicit():
     from core import WetCoilTimeoutError
     hx,a,b=case()
-    si=BalanceSideSpec(a.provider,a.p,None,a.T_in,290.)
+    si=BalanceSideSpec(a.provider,a.p,None,a.T_in)
     so=BalanceSideSpec(b.provider,b.p,b.m_dot,b.T_in,300.)
-    with pytest.raises(WetCoilProviderUnsupportedError,match='both mass flows'):
+    with pytest.raises(ValueError,match='inside.m_dot or inside.T_out'):
         hx.rate(si,so,wet_coil_provider=PROVIDER)
     with pytest.raises(ValueError,match='positive and finite'):
         hx.rate(BalanceSideSpec(a.provider,a.p,a.m_dot,a.T_in),so,Q=-1.,wet_coil_provider=PROVIDER)

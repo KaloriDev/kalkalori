@@ -65,7 +65,10 @@ def solve_section_network(n_sections, cold_inlet_enthalpy, *, march,
         # once. A small multisecant history supplies a bounded Anderson step;
         # rank-deficient or excessive extrapolation falls back to Aitken.
         history.append((x.copy(), residual.copy()))
-        history = history[-5:]
+        # Retain enough independent modes for larger physical networks. A
+        # fixed depth of five repeatedly discarded unresolved interface modes
+        # in twelve-section, high-effectiveness banks.
+        history = history[-max(5, min(n_sections+1, 16)):]
         if len(history) >= 3 and n_sections > 2:
             dx = np.column_stack([b[0]-a[0] for a,b in zip(history, history[1:])])
             df = np.column_stack([b[1]-a[1] for a,b in zip(history, history[1:])])
