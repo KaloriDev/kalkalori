@@ -35,13 +35,25 @@ and serialization**, enabling both open collaboration and commercial adoption.
 
 ---
 
-## Current Capabilities (v0.9.11.1)
+## Current Capabilities (v0.9.12)
 
-Development toward 0.9.12 adds opt-in outside-condensation section coupling
-for Bulk-Mean and compatible external wet providers. This is a partial
-implementation with a release **NO-GO**: the default Elmahdy source-profile
-model still lacks a local mixed-crossflow contract. See the
-[supported combinations and limitations](docs/phase_change_sections.md).
+v0.9.12 adds explicitly selected BulkMean condensation section transport as an
+**ENGINEERING_ESTIMATE** for bare circular tubes, sensible coolant and exact
+physical row partitions. Known/unknown coolant-flow Rating, required thermal
+area below/above installed area, linked wet states and independent installed
+Simulation are retained. The necessary internal pinch preflight rejects
+incompatible prescribed temperature pairs before nonlinear inversion.
+
+Elmahdy remains the default. Active multi-section wet AUTO requires the separate
+`allow_wet_counterflow_approximation=True` authorization for a **global
+counterflow thermal approximation**. It retains installed geometry/hydraulics
+and reports requested/effective topology separately. Dry AUTO is unchanged.
+Circular-fin wet sections separately require
+`allow_experimental_wet_sections=True`; partial-wet topology accuracy remains
+unvalidated. All provider and hydraulic authorization checks still apply.
+See [scope and limitations](docs/phase_change_sections.md) and
+[release verification](docs/validation/v0.9.12_engineering_preview.md).
+Distributed wet-surface physics is deferred to v0.9.13.
 
 v0.9.11.1 preserves the caller's outside hydraulic provider policy during
 native and legacy wet-coil refreshes, including nested phase-change calculations.
@@ -369,7 +381,7 @@ For the tube-side enhancement API, including public Yang2020 and Rossi2017
 twisted-tape models, the released Inaba1994 wire-coil model, and external
 providers, see
 [`docs/tube_side_enhancements.md`](docs/tube_side_enhancements.md).
-The current package version is v0.9.11.1. The completed v0.8.8 work retains
+The current package version is v0.9.12 (engineering preview). The completed v0.8.8 work retains
 shared tube-enhancement deadlines, independent required wall states and
 explicit provider failures during endpoint probes, together with
 [thermal fouling resistance support](docs/thermal_fouling.md) and the

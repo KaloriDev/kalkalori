@@ -1,19 +1,21 @@
-# Phase-change section coupling — development status
+# Phase-change section coupling — v0.9.12 engineering preview
 
-Target 0.9.12 is **NO-GO**. The authoritative version remains 0.9.11.1.
-The mandatory default-provider acceptance is incomplete. This development
-branch implements a reusable, explicitly qualified subset.
+The accepted scope is explicit bare-tube BulkMean section transport and a
+separately authorized global Elmahdy counterflow approximation. This release
+provides qualified engineering calculations and numerical verification, without
+claiming validated industrial wet topology accuracy.
 
 ## Supported domain
 
 | Combination | Status |
 | --- | --- |
 | Existing dry equal-UA AUTO topology | Unchanged |
-| Outside Bulk-Mean condensation, sensible coolant, exact physical row partition | Opt-in thermal-only section transport; 2, 3, 6 and 12-section numerical coverage |
+| Bare circular-tube BulkMean condensation, sensible coolant, exact physical row partition | Explicit ENGINEERING_ESTIMATE; thermal-only transport with 2, 3, 6 and 12-section numerical coverage |
+| Circular-fin BulkMean wet sections | EXPERIMENTAL; requires `allow_experimental_wet_sections=True`; partial-wet topology accuracy unvalidated |
 | Compatible external wet provider declaring `supports_crossflow_sections=True` | Same section network; local applicability and independent balances required |
 | Section Rating with known mass flows and outside outlet temperature | Inverts the same forward network below or above installed thermal area |
 | Section Rating with unknown sensible coolant flow and prescribed outlet temperatures | Joint area/flow inverse with full wet enthalpy, species and drainage closure |
-| Default Elmahdy active multi-section AUTO | Rejected: native counterflow source-profile contract |
+| Default Elmahdy active multi-section AUTO | Rejected unless `allow_wet_counterflow_approximation=True`; then one global counterflow thermal estimate, no wet sections |
 | Tube-side steam condensation/evaporation, both sides active | Existing AUTO guard retained |
 | Nonexact physical row partitions, SHIFTED lattices, common fin sheets | Exclusions detailed below |
 
@@ -76,7 +78,11 @@ those local approximations into an experimentally validated distributed model.
 In particular, the circular-fin global cold-zone fallback and an ordinary wet
 radial section can use different wet-area averaging branches. Their difference
 cannot be attributed solely to topology. This unresolved partial-wet aggregation
-limitation is a release gate; see the [targeted closure audit](wet_topology_closure_audit.md).
+limitation excludes validated circular-fin wet topology predictions from this
+release. Circular-fin section calls require the separate
+`allow_experimental_wet_sections=True` authorization; bare-tube BulkMean
+section calls report `ENGINEERING_ESTIMATE`. See the
+[targeted closure audit](wet_topology_closure_audit.md).
 
 ## Reporting and hydraulics
 
@@ -192,7 +198,58 @@ prove that the prescribed engineering process is physically impossible.
 Earlier larger-network and inverse trials exceeded the shared 300-second
 budget. Thermal-only transport, exact property reuse and larger bounded
 Anderson history now permit representative six- and twelve-section runs.
-Inverse performance remains a release acceptance requirement. A passing balance does not
+Representative inverse acceptance is complete within the revised scope. A passing balance does not
 establish convergence throughout the full provider domain.
 Private engineering acceptance and its blockers are recorded outside the
 public tree. See the [synthetic example](../examples/phase_change_sections.py).
+
+## Necessary physical feasibility preflight
+
+Before native wet Rating inversion, prescribed compatible targets can be checked
+without a surface/HTC solve. The initial domain is outside H2O condensation in a
+non-condensable gas with native IAPWS/CoolProp liquid-water heating, constant
+pressures, no external heat, no evaporation or retained liquid, fully drained
+condensate and no supersaturated vapor outlet. Other process families retain
+their existing guards and report the bound as inapplicable.
+
+For `Tci < Tgo < Td < Tco < Tgi`, dry-carrier flow `md`, humidity `Wi`,
+`Wo_max = min(Wi, Wsat(Tgo))` and the existing consistent enthalpy references:
+
+```
+Qmin = md * [hg(Tgi,Wi) - hg(Tgo,Wo_max) - (Wi-Wo_max)*hl(Td)]
+mc_min = Qmin / [hc(Tco)-hc(Tci)]
+Qhot_max = md * [hg(Tgi,Wi)-hg(Td,Wi)]
+mc_max_hot = Qhot_max / [hc(Tco)-hc(Td)]
+```
+
+Using the inlet dew point for every drained drop gives the most generous
+minimum duty. No condensation heat is released above that dew point; the hot
+coolant segment must be heated by the available gas sensible heat. If these
+necessary mass-flow intervals do not overlap, `PhysicalInfeasibilityError`
+reports the dew point, both bounds and assumptions before nonlinear inversion.
+Otherwise `physical_feasibility_preflight` explicitly says the check is
+necessary only. It guarantees neither a finite-area design nor numerical
+convergence. Known coolant flow and all engineering inputs remain unchanged.
+
+## Authorized default-provider thermal approximation
+
+For active multi-section AUTO, `allow_wet_counterflow_approximation=True`
+explicitly authorizes the existing global Elmahdy solver on supported
+inline/staggered circular-tube banks with at least four rows, without common
+fin sheets, outside the strict source-only mode. Elmahdy applicability, native
+state checks and independent hydraulic policies remain authoritative.
+Rating retains the existing dry onset screen; Simulation also returns the exact
+established dry AUTO result when condensation is not possible.
+
+The result reports `requested_thermal_topology`, requested section count,
+`effective_thermal_topology='counterflow'`, effective count one, and an
+engineering qualification warning. It provides no `section_diagnostics` for
+this global approximation. Nested installed Simulation carries the same
+qualification. Actual installed geometry and physical hydraulic circuit remain
+unchanged. Explicit legacy flow-arrangement selections keep their existing
+paths and do not consume this authorization.
+
+Cooling-coil sources support the practical approximation, not experimental
+validation for industrial flue-gas exchangers. A true mixed-crossflow moisture
+transport adapter remains future work; see the
+[release record](validation/v0.9.12_engineering_preview.md).

@@ -1,8 +1,9 @@
 # Wet topology and local closure audit
 
 This development audit separates thermal topology, constitutive approximation,
-and numerical acceptance. Version metadata remains 0.9.11.1; the proposed
-section-coupling release remains **NO-GO**. No new AUTO authorization is enabled.
+and numerical acceptance. The v0.9.12 engineering-preview release accepts a narrower domain:
+bare-tube BulkMean sections and a separately authorized global Elmahdy
+counterflow approximation. The partial-wet scientific limitations remain.
 
 ## Practical counterflow approximation
 
@@ -20,9 +21,10 @@ These sources support an explicitly qualified engineering approximation. They
 do not establish industrial flue-gas validation, an error bound for arbitrary
 circuits, or a true outside-mixed crossflow moisture solution. Existing explicit
 counterflow remains available with its native physical and hydraulic guards.
-Preserving default dry AUTO and adding a separately authorized wet approximation
-could be a future scoped API decision, after its engineering and closure gates
-pass. General engineering authorization does not authorize a topology change.
+The dedicated `allow_wet_counterflow_approximation=True` option now authorizes
+this global thermal approximation for eligible active multi-section AUTO.
+Default dry AUTO is preserved. General engineering authorization alone does
+not authorize a topology change. Strict source mode remains rejected.
 The [mixed-crossflow transport audit](elmahdy_crossflow_audit.md) concerns the
 additional equations needed for that distinct objective, not a prerequisite for
 diagnostic use of the existing global approximation.

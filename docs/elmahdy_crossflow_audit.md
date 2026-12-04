@@ -1,6 +1,8 @@
 # Elmahdy mixed-crossflow transport audit
 
-Default-provider active section AUTO remains unsupported. A crossflow label
+Default-provider local mixed-crossflow section transport remains unsupported.
+v0.9.12 separately authorizes a global counterflow thermal approximation with
+`allow_wet_counterflow_approximation=True` for eligible active AUTO. A crossflow label
 does not change the production source-profile transport equation.
 This does not preclude diagnostic use of the existing explicit global
 counterflow approximation. The [targeted closure audit](wet_topology_closure_audit.md)

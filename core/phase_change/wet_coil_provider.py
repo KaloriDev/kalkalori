@@ -175,6 +175,15 @@ def dispatch_wet_coil(hx, inside, outside, *, mode, settings,
         return None
     if mode not in ("simulation", "rating"):
         raise ValueError(f"Unknown wet-coil operation: {mode}")
+    approximation = options.pop('allow_wet_counterflow_approximation', False)
+    experimental_sections = options.pop('allow_experimental_wet_sections', False)
+    if type(approximation) is not bool or type(experimental_sections) is not bool:
+        raise TypeError('Wet topology authorizations must be bool values.')
+    preflight = None
+    if mode == 'rating' and (wet_coil_provider is None or type(wet_coil_provider) in
+            (ElmahdyMitalasWetCoilProvider, BulkMeanAnalogyWetCoilProvider)):
+        from core.phase_change.feasibility import condensation_pinch_preflight
+        preflight = condensation_pinch_preflight(inside, outside)
     # Resolve a method-level AUTO override before a global provider examines
     # its local arrangement. Never pass the unresolved label into wet NTU
     # reporting or lose an actual multi-section descriptor.
@@ -195,8 +204,9 @@ def dispatch_wet_coil(hx, inside, outside, *, mode, settings,
         from core.geometry._thermal_topology import CounterCrossflowTopology, resolve_thermal_topology
         sectioned = isinstance(resolve_thermal_topology(hx.bundle, options.get('flow_arrangement')), CounterCrossflowTopology)
         if sectioned and getattr(provider, 'supports_crossflow_sections', False):
-            return _dispatch_sections(hx, inside, outside, mode=mode, settings=settings,
-                                      provider=provider, **options)
+            result = _dispatch_sections(hx, inside, outside, mode=mode, settings=settings,
+                provider=provider, allow_experimental_wet_sections=experimental_sections, **options)
+            return _attach_preflight(result, preflight)
         if not getattr(provider, f"supports_{mode}", False):
             raise WetCoilProviderUnsupportedError(f"Selected wet provider does not support {mode}")
         if not provider.is_applicable(hx, inside, outside, settings=settings, **options):
@@ -204,8 +214,25 @@ def dispatch_wet_coil(hx, inside, outside, *, mode, settings,
                 f"Wet provider {provider.model_id} is not applicable: {provider.applicability}")
     from core.geometry._thermal_topology import CounterCrossflowTopology, resolve_thermal_topology
     if isinstance(resolve_thermal_topology(hx.bundle, options.get('flow_arrangement')), CounterCrossflowTopology):
-        return _dispatch_sections(hx, inside, outside, mode=mode, settings=settings,
-                                  provider=provider, **options)
+        if approximation and type(provider) is ElmahdyMitalasWetCoilProvider:
+            # Rating retains its established dry onset screen; only a forced
+            # active candidate reaches the global approximation.
+            if mode == 'rating' and not force_candidate:
+                from core.phase_change.rating_integration import apply_phase_change_to_rating
+                # Enter the dry screen directly. Returning to public routing
+                # here can classify unknown-flow IAPWS liquid heating as a
+                # tube-side evaporation candidate before the wet screen runs.
+                # Provider applicability still excludes non-liquid states.
+                _solve_budget(options.pop('wet_solver_options', None)).check()
+                result = apply_phase_change_to_rating(hx, inside, outside,
+                    settings=settings, allow_wet_counterflow_approximation=True, **options)
+                return _attach_preflight(result, preflight)
+            result = _counterflow_approximation(hx, inside, outside, mode=mode,
+                settings=settings, provider=provider, **options)
+        else:
+            result = _dispatch_sections(hx, inside, outside, mode=mode, settings=settings,
+                provider=provider, allow_experimental_wet_sections=experimental_sections, **options)
+        return _attach_preflight(result, preflight)
     budget = _solve_budget(options.pop("wet_solver_options", None))
     budget.used = True
     budget.check()
@@ -218,14 +245,22 @@ def dispatch_wet_coil(hx, inside, outside, *, mode, settings,
     expected = HXSimulationResult if mode == "simulation" else HXRatingResult
     if not isinstance(result, expected):
         raise TypeError(f"Wet provider {provider.model_id} must return {expected.__name__}")
-    return _attach_provider_diagnostics(result, provider)
+    return _attach_preflight(_attach_provider_diagnostics(result, provider), preflight)
 
 
-def _dispatch_sections(hx, inside, outside, *, mode, settings, provider, **options):
+def _dispatch_sections(hx, inside, outside, *, mode, settings, provider,
+                       allow_experimental_wet_sections=False, **options):
     from core.phase_change.counter_crossflow import simulate_sections, rate_sections
     budget = _solve_budget(options.pop('wet_solver_options', None))
     budget.used = True
     requested_flow = options.pop('flow_arrangement', None)
+    from core.geometry.tube import TubeSurfaceType
+    experimental = (type(provider) is BulkMeanAnalogyWetCoilProvider
+                    and hx.bundle.tube.surface_type is TubeSurfaceType.CIRCULAR_FINNED)
+    if experimental and not allow_experimental_wet_sections:
+        raise WetCoilProviderUnsupportedError(
+            'Circular-fin wet sections require allow_experimental_wet_sections=True; '
+            'partial-wet aggregation and wet topology accuracy are unvalidated.')
     limit = getattr(provider, 'max_crossflow_sections', None)
     if limit is not None and hx.bundle.n_sections_longitudinal > limit and mode == 'simulation':
         dry = hx.simulate(inside, replace(outside, phase_change_mode=PhaseChangeMode.DISABLED),
@@ -238,7 +273,7 @@ def _dispatch_sections(hx, inside, outside, *, mode, settings, provider, **optio
         # Preserve the old sensible result when no active wet model is needed.
         # Capability alone does not establish condensation. Active or forced
         # candidates retain an explicit applicability error.
-        if mode == 'rating' and isinstance(provider, ElmahdyMitalasWetCoilProvider):
+        if mode == 'rating' and type(provider) is ElmahdyMitalasWetCoilProvider:
             return None  # The existing dry Rating screen rejects only active unsupported phase change.
         if mode == 'simulation' and _has_outside_wet_capability(outside):
             dry = hx.simulate(inside, replace(outside, phase_change_mode=PhaseChangeMode.DISABLED),
@@ -253,7 +288,88 @@ def _dispatch_sections(hx, inside, outside, *, mode, settings, provider, **optio
     method = simulate_sections if mode == 'simulation' else rate_sections
     result = method(hx, inside, outside, provider=provider, settings=settings, context=budget, **options)
     budget.check()
-    return _attach_provider_diagnostics(result, provider)
+    result = _attach_provider_diagnostics(result, provider)
+    if type(provider) is BulkMeanAnalogyWetCoilProvider:
+        result = _qualify_result(result, dict(
+            qualification='EXPERIMENTAL' if experimental else 'ENGINEERING_ESTIMATE',
+            requested_thermal_topology='counter_crossflow_equal_ua',
+            requested_n_thermal_sections=hx.bundle.n_sections_longitudinal,
+            effective_thermal_topology='counter_crossflow_physical_wet_sections',
+            effective_n_thermal_sections=hx.bundle.n_sections_longitudinal,
+            section_resolved_wet_results=True,
+            wet_topology_accuracy_validated=False,
+            qualification_scope='circular-fin native partial-wet closure' if experimental else
+                'bare circular-tube physical sections; sensible coolant; exact row partition'),
+            'WET_SECTION_MODEL_QUALIFICATION',
+            'Circular-fin wet section predictions are experimental; wet topology accuracy is unvalidated.'
+            if experimental else 'Bare-tube wet section transport is an engineering estimate; numerical balances do not establish experimental accuracy.')
+    return result
+
+
+def _attach_preflight(result, diagnostics):
+    if result is None or diagnostics is None:
+        return result
+    return _qualify_result(result, {'physical_feasibility_preflight': diagnostics})
+
+
+def _qualify_result(result, additions, warning_code=None, message=None):
+    """Keep top-level, phase, final snapshot and nested Simulation consistent."""
+    from core.common.warnings import make_warning, deduplicate_warnings
+    diagnostics = dict(result.wet_coil_diagnostics or {}, **additions)
+    updates = dict(wet_coil_diagnostics=diagnostics)
+    if result.outside_phase_change is not None:
+        updates['outside_phase_change'] = replace(result.outside_phase_change, wet_coil_diagnostics=diagnostics)
+    if warning_code:
+        warnings = deduplicate_warnings(list(result.warnings or []) + [make_warning(
+            code=warning_code, message=message, source='wet_thermal_topology', severity='warning')])
+        updates['warnings'] = warnings
+        if result.final_result is not None:
+            updates['final_result'] = replace(result.final_result, warnings=warnings)
+        if result.outside_phase_change is not None:
+            updates['outside_phase_change'] = replace(updates['outside_phase_change'], warnings=tuple(warnings))
+    if getattr(result, 'simulation', None) is not None:
+        updates['simulation'] = _qualify_result(result.simulation, additions, warning_code, message)
+    return replace(result, **updates)
+
+
+def _counterflow_approximation(hx, inside, outside, *, mode, settings, provider, **options):
+    """Explicit global thermal approximation; never a section transport adapter."""
+    budget = _solve_budget(options.pop('wet_solver_options', None))
+    requested = options.get('flow_arrangement')
+    if mode == 'simulation':
+        dry = hx.simulate(inside, replace(outside, phase_change_mode=PhaseChangeMode.DISABLED),
+                          wet_solver_options=budget.options, **options)
+        if dry.outside_phase_change is not None and not dry.outside_phase_change.possible:
+            return replace(dry, outside_input=outside,
+                outside_phase_change=replace(dry.outside_phase_change, mode=outside.phase_change_mode))
+    from core.geometry.tube import TubeSurfaceType
+    from core.geometry._thermal_topology import resolve_thermal_topology
+    if (hx.bundle.n_rows < 4 or hx.bundle.layout.lower() not in ('inline', 'staggered')
+            or hx.bundle.tube.surface_type not in (TubeSurfaceType.PLAIN, TubeSurfaceType.CIRCULAR_FINNED)
+            or getattr(hx.bundle, 'continuous_fin_geometry', None) is not None
+            or hx.strict_source_domain):
+        raise WetCoilProviderUnsupportedError(
+            'Wet AUTO counterflow engineering approximation requires at least four rows, '
+            'an inline/staggered circular-tube bank without common sheets, and non-strict source mode.')
+    options['flow_arrangement'] = 'counterflow'
+    if not provider.is_applicable(hx, inside, outside, settings=settings, **options):
+        raise WetCoilProviderUnsupportedError('Selected Elmahdy provider is not applicable to the authorized counterflow approximation.')
+    budget.used = True
+    budget.check()
+    method = provider.simulate if mode == 'simulation' else provider.rate
+    result = method(hx, inside, outside, settings=settings,
+                    wet_solver_options=budget.options, context=budget, **options)
+    budget.check()
+    result = _attach_provider_diagnostics(result, provider)
+    return _qualify_result(result, dict(qualification='ENGINEERING_ESTIMATE',
+        requested_thermal_topology=resolve_thermal_topology(hx.bundle, requested).model,
+        requested_flow_arrangement='auto', requested_n_thermal_sections=hx.bundle.n_sections_longitudinal,
+        effective_thermal_topology='counterflow', effective_n_thermal_sections=1,
+        wet_counterflow_approximation_authorized=True, section_resolved_wet_results=False,
+        industrial_flue_gas_experimental_validation=False),
+        'WET_AUTO_COUNTERFLOW_APPROXIMATION',
+        'Requested AUTO counter-crossflow uses an explicitly authorized global Elmahdy counterflow thermal engineering estimate. '
+        'Installed geometry and hydraulic circuit are retained. No section-resolved wet results or industrial flue-gas experimental validation.')
 
 
 def _has_outside_wet_capability(outside):

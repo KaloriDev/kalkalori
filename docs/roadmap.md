@@ -35,7 +35,7 @@ Interpretation in KalKalori:
 
 ## Current Status
 
-**Current version:** `v0.9.11.1` — wet hydraulic policy propagation hotfix
+**Current version:** `v0.9.12` — phase-change counter-crossflow engineering preview
 **Completed development line:** `0.8.x` (final planned release: `v0.8.8`)
 **Active public line:** `0.9.x` — elliptical/finned geometry foundation and dry thermal topology
 **Model level:** MVP_0D  
@@ -53,15 +53,17 @@ and distributed thermal resolution remain future work.
 
 ## Roadmap Overview
 
-### v0.9.12 — Development backlog
+### Existing regression limitation (retained)
 
-- Investigate the pre-existing wet-provider fixture failure
-  `core/tests/wet_coil_provider_test.py::test_default_explicit_numerical_freeze[True-0.016]`.
-  Its finned AUTO dry-reference calculation violates the Genić Reynolds
-  applicability interval `550 < Re_de < 130000` before the final wet hydraulic
-  refresh. The same failure was independently reproduced with the pre-hotfix
-  integration. Retain the applicability guard and fixture pending investigation;
-  this is distinct from a policy-propagation regression.
+- The complete v0.9.12 public collection retains 35 failures and 12 fixture
+  errors at five unchanged finned hydraulic applicability/authorization gates.
+  Representatives reproduce on the preserved starting HEAD. Review fixture
+  geometries and explicit policies without widening source ranges or adding a
+  fallback. See the [release verification](validation/v0.9.12_engineering_preview.md).
+- The previously isolated wet-provider freeze fixture also violates the Genić
+  open Reynolds interval `550 < Re_de < 130000` in its dry reference. Keep this
+  source boundary and its prior evidence; wet hydraulic policy propagation
+  does not authorize an out-of-domain correlation.
 
 ### v0.9.11.1 — Wet Hydraulic Policy Propagation (implemented)
 
@@ -438,20 +440,51 @@ Weighted / unequal-section counter-crossflow is future scope: specify
 balances, and numerically invert that same forward solver for Rating.
 Weights must follow an explicit section-UA map, with independent matrix and
 forward/inverse verification. No fractional-N or averaged-F heuristic is
-planned. Wet/phase-change network coupling and exact circuit maps remain
-separate future extensions.
+planned. Wet coupling is now covered by the qualified v0.9.12 physical-section
+path below; exact individual tube circuit maps remain a separate extension.
 
-### v0.9.12 — Phase-change counter-crossflow (partial; NO-GO)
+### v0.9.12 — Phase-change counter-crossflow (engineering preview)
 
-The development branch contains physical section/state contracts, enthalpy
-interface coupling and opt-in Bulk-Mean/external-provider forward composition.
-Rating inverts thermal-only transport below/above installed area, including
-coupled unknown sensible-coolant flow. Representative six- and twelve-section
-networks pass after exact property reuse and larger bounded Anderson history.
-Default Elmahdy mixed-crossflow transport and engineering wet acceptance remain
-release blockers. Steam and
-evaporation AUTO routes stay explicitly guarded. No release version is changed
-until acceptance. See [the development scope](phase_change_sections.md).
+Physical section geometry/state propagation, countercurrent interfaces,
+thermal-only local transport, exact property reuse, known/unknown coolant-flow
+Rating, required area below/above installed area, independent installed
+Simulation and linked-state reporting are retained. Bare-tube BulkMean sections
+are ENGINEERING_ESTIMATE. Circular-fin partial-wet sections require separate
+experimental authorization; validated wet topology accuracy is outside scope.
+
+The necessary passive/drained internal-pinch preflight rejects impossible
+compatible temperature targets before inversion. Elmahdy remains the default;
+its global counterflow thermal approximation for active multi-section AUTO
+requires `allow_wet_counterflow_approximation=True`. Exact dry AUTO, explicit
+legacy paths and all hydraulic/provider policies remain in force.
+See [scope](phase_change_sections.md) and
+[verification](validation/v0.9.12_engineering_preview.md).
+
+### v0.9.13 — Distributed Wet Surface Model
+
+Develop a common local radial-surface response coupled to conservative heat,
+moisture and coolant transport, with its own explicit provider identity. The
+complete independent prototype and diagnostic evidence are preserved separately;
+they are research evidence, not v0.9.12 production physics.
+
+Required work:
+
+- Crossflow mixed/unmixed and counterflow opposite-end boundary conditions.
+- Local condensation onset and integration over actual surface temperatures.
+- Moisture depletion, latent feedback and local condensate drainage enthalpy.
+- Variable thermophysical properties with consistent enthalpy references.
+- Mass-transfer basis, humidity-ratio versus mass-fraction normalization,
+  Lewis analogy and Stefan-flow audit.
+- Adaptive wet-front integration, mesh convergence within a fixed physical
+  circuit and independent numerical references for both topologies.
+- Independent experimental validation and quantified applicability/uncertainty.
+
+A frozen dry-field condensation quadrature is insufficient: heat and moisture
+feedback must update the bulk states from the same fluxes. The conservative
+prototype closes balances and approaches the dry reference, but near-onset
+condensation remains sensitive to spatial refinement. No offsets, fitted
+coefficient changes or forced topology ordering are proposed. Existing
+BulkMean and Elmahdy physical coefficients remain unchanged in v0.9.12.
 
 ### Later v0.9.x — Further regular non-round models
 

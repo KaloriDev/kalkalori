@@ -5,7 +5,7 @@ All notable changes to KalKalori are documented in this file.
 The project follows **Semantic Versioning (SemVer)**:
 `MAJOR.MINOR.PATCH`.
 
-## [Unreleased] — Phase-change section coupling (partial; 0.9.12 NO-GO)
+## [0.9.12] — 2026-12-04 — Phase-change counter-crossflow engineering preview
 
 - Added physical longitudinal-section partitioning, explicit caloric boundary
   states and countercurrent enthalpy-interface iteration with independent
@@ -19,10 +19,18 @@ The project follows **Semantic Versioning (SemVer)**:
   sensible-coolant flow Rating on unchanged hydraulic geometry,
   section diagnostics and a resolved gas outlet state. Undefined wet scalar
   U/UA/EMTD/F quantities are identified explicitly.
-- Retained the default source-profile provider's active AUTO rejection: its
-  counterflow physical contract does not establish local mixed crossflow.
-  Default-provider active AUTO, full engineering wet acceptance and tube-side
-  phase change remain deferred. The authoritative version remains 0.9.11.1 pending acceptance.
+- Qualified explicit bare-tube BulkMean section transport as ENGINEERING_ESTIMATE.
+  Circular-fin sections require separate experimental authorization and retain
+  the partial-wet aggregation limitation.
+- Added `allow_wet_counterflow_approximation=True` for eligible active Elmahdy
+  multi-section AUTO: the existing global counterflow thermal solver, with
+  requested/effective topology diagnostics and unchanged installed hydraulics.
+  Without authorization the active AUTO guard remains. Exact dry AUTO and
+  explicit legacy selections are preserved.
+- Added a necessary passive/drained condensation internal-pinch preflight for
+  compatible prescribed temperature pairs with native liquid-water coolant.
+  Nonoverlapping coolant mass bounds raise PhysicalInfeasibilityError before
+  nonlinear inversion. Passing the bound does not establish feasibility.
 - Preserved whole-bank dry-reference hydraulic provider policies and native
   variable-mass applicability guards; no wet pressure-drop model was added.
 - Kept sensible-water interface searches on the configured IAPWS/CoolProp
@@ -31,9 +39,11 @@ The project follows **Semantic Versioning (SemVer)**:
 - Corrected bare crossflow wall-mean containment to use extrema of its native
   uniform-source transport field, independently verified by local stream
   integration. The two-point wet-area proxy and physical tolerances are unchanged.
-- Documented the circular-fin partial-wet aggregation limitation and the scope
-  of an explicitly qualified global counterflow approximation. No new AUTO
-  approximation permission or release acceptance is implied.
+- Deferred distributed wet-surface physics to v0.9.13 with its own future
+  provider identity. Existing wet physical coefficients are unchanged.
+- Engineering preview scope and verification are documented in
+  `docs/validation/v0.9.12_engineering_preview.md`; no industrial wet accuracy
+  or validated wet topology ordering is claimed.
 
 ## [0.9.11.1] — 2026-12-02 — Wet Hydraulic Policy Propagation
 

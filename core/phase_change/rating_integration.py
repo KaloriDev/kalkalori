@@ -220,6 +220,7 @@ def apply_phase_change_to_rating(
     relative_alfa_tolerance: float = 1e-3,
     relaxation_factor: float = 0.5,
     settings: PhaseChangeSettings | None = None,
+    allow_wet_counterflow_approximation: bool = False,
 ):
     """Return an ``HXRatingResult`` with phase-change results applied.
 
@@ -391,7 +392,8 @@ def apply_phase_change_to_rating(
 
     if inside_auto_possible or outside_auto_possible:
         from core.geometry._thermal_topology import reject_phase_change_topology
-        reject_phase_change_topology(hx.bundle, flow_arrangement)
+        if inside_auto_possible or not allow_wet_counterflow_approximation:
+            reject_phase_change_topology(hx.bundle, flow_arrangement)
 
     if inside_auto_possible:
         return _apply_inside_condensation_to_rating(
@@ -472,6 +474,7 @@ def apply_phase_change_to_rating(
     from core.phase_change.wet_coil_integration import route_outside_wet
     result = route_outside_wet(
         hx, inside, outside, mode="rating", settings=settings, force_candidate=True,
+        allow_wet_counterflow_approximation=allow_wet_counterflow_approximation,
         Q=Q, effectiveness=effectiveness, flow_arrangement=flow_arrangement,
         include_simulation=include_simulation, over_specified_tolerance=over_specified_tolerance,
         euler_provider=euler_provider,

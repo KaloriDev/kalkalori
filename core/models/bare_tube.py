@@ -1382,6 +1382,8 @@ class BareTubeHeatExchanger:
         relative_alfa_tolerance: float = 1e-3,
         wet_solver_options: WetCoilSolverOptions | None = None,
         wet_coil_provider: WetCoilModelProvider | None = None,
+        allow_wet_counterflow_approximation: bool = False,
+        allow_experimental_wet_sections: bool = False,
         phase_change_onset_tolerance_K: float = 0.0,
         phase_change_activation_band_K: float = 0.5,
         lewis_number: float = 1.0,
@@ -1399,6 +1401,13 @@ class BareTubeHeatExchanger:
 
         ``wet_coil_provider`` selects a global model object (default Elmahdy-
         Mitalas). Unsupported selections raise; DISABLED bypasses the provider.
+
+        ``allow_wet_counterflow_approximation=True`` explicitly authorizes a
+        global Elmahdy counterflow thermal estimate for eligible active wet AUTO.
+        Dry AUTO, installed geometry and hydraulics retain their existing paths.
+        Circular-fin section transport separately requires
+        ``allow_experimental_wet_sections=True``; its wet topology accuracy is
+        unvalidated. Neither option changes providers or applicability policies.
 
         ``wet_solver_options`` controls outside wet-coil convergence and one
         operation-wide timeout; omission uses ``WetCoilSolverOptions()``.
@@ -1575,6 +1584,8 @@ class BareTubeHeatExchanger:
             self, inside, outside, mode="simulation", settings=settings,
             wet_solver_options=wet_solver_options,
             wet_coil_provider=wet_coil_provider,
+            allow_wet_counterflow_approximation=allow_wet_counterflow_approximation,
+            allow_experimental_wet_sections=allow_experimental_wet_sections,
             K_inlet=K_inlet, K_outlet=K_outlet, K_turn=K_turn,
             max_iter=max_iter, temperature_tolerance_K=temperature_tolerance_K,
             relative_duty_tolerance=relative_duty_tolerance,
@@ -1685,6 +1696,8 @@ class BareTubeHeatExchanger:
         relaxation_factor: float = 0.5,
         wet_solver_options: WetCoilSolverOptions | None = None,
         wet_coil_provider: WetCoilModelProvider | None = None,
+        allow_wet_counterflow_approximation: bool = False,
+        allow_experimental_wet_sections: bool = False,
         phase_change_onset_tolerance_K: float = 0.0,
         phase_change_activation_band_K: float = 0.5,
         lewis_number: float = 1.0,
@@ -1710,6 +1723,13 @@ class BareTubeHeatExchanger:
 
         ``wet_coil_provider`` selects a global model object (default Elmahdy-
         Mitalas). Unsupported selections raise; DISABLED bypasses the provider.
+
+        ``allow_wet_counterflow_approximation=True`` explicitly authorizes a
+        global Elmahdy counterflow thermal estimate for eligible active wet AUTO.
+        Dry AUTO, installed geometry and hydraulics retain their existing paths.
+        Circular-fin section transport separately requires
+        ``allow_experimental_wet_sections=True``; its wet topology accuracy is
+        unvalidated. Neither option changes providers or applicability policies.
 
         ``wet_solver_options`` controls outside wet-coil convergence and one
         deadline shared by all thermal-area/flow trials and optional Simulation.
@@ -1816,6 +1836,8 @@ class BareTubeHeatExchanger:
             self, inside, outside, mode="rating", settings=settings,
             wet_solver_options=wet_solver_options,
             wet_coil_provider=wet_coil_provider,
+            allow_wet_counterflow_approximation=allow_wet_counterflow_approximation,
+            allow_experimental_wet_sections=allow_experimental_wet_sections,
             K_inlet=K_inlet, K_outlet=K_outlet, K_turn=K_turn,
             Q=Q, effectiveness=effectiveness, include_simulation=include_simulation,
             over_specified_tolerance=over_specified_tolerance,
@@ -1885,6 +1907,7 @@ class BareTubeHeatExchanger:
                 relative_alfa_tolerance=relative_alfa_tolerance,
                 relaxation_factor=relaxation_factor,
                 settings=settings,
+                allow_wet_counterflow_approximation=allow_wet_counterflow_approximation,
             )
         except ValueError as exc:
             translate_saturation_crossing_error(inside, exc)

@@ -173,3 +173,12 @@ solve the connected cell port balances, and have Rating numerically invert
 that same forward solver. It must retain physical side identity and mixing
 assumptions and pass independent matrix/reference checks. Fractional-N,
 averaged-F and tube-count-derived UA heuristics are outside this release.
+
+
+For v0.9.12 active wet multi-section AUTO, the dedicated
+`allow_wet_counterflow_approximation=True` option permits the existing global
+Elmahdy counterflow engineering approximation. It retains the physical
+hydraulic circuit and exact dry AUTO behavior, and reports requested/effective
+thermal topology separately without section-resolved wet results. The option
+is independent of all provider-policy permissions. See
+[wet section scope](phase_change_sections.md).
