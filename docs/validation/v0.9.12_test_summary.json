@@ -1,0 +1,32 @@
+{
+  "version": "0.9.12",
+  "scope": "engineering_preview",
+  "public_section_and_inverse_tests_passed": 34,
+  "public_release_scope_tests_passed": 21,
+  "complementary_public_suite": {
+    "tests": 3073,
+    "passed": 3026,
+    "failed": 35,
+    "errors": 12,
+    "skipped": 0
+  },
+  "distinct_public_cases": 3128,
+  "distinct_public_passed": 3081,
+  "private_reporting_tests_passed": 47,
+  "full_suite_clean": false,
+  "failure_diagnostic_families": 5,
+  "baseline_diagnostic_representatives_reproduced": 5,
+  "all_failure_messages_covered_by_reproduced_families": true,
+  "affected_fixture_and_hydraulic_guard_sources_changed": false,
+  "all_failed_cases_individually_replayed_on_baseline": false,
+  "immutable_engineering_program_each_selection": {
+    "successful_rating_and_installed_simulation": 3,
+    "correct_early_physical_infeasibility_rejection": 1
+  },
+  "engineering_inputs_modified": false,
+  "production_budgets_extended": false,
+  "physical_coefficients_changed": false,
+  "distributed_wet_prototype_in_production": false,
+  "standard_reporting_excel_and_metadata_verified": true,
+  "target_installed_wheel_api_smoke_verified": true
+}

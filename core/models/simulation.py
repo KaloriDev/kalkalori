@@ -422,6 +422,8 @@ class HXSimulationResult:
     # tests that construct minimal result objects).
     inside_input: "HXSideInput | None" = field(default=None, repr=False, compare=False)
     outside_input: "HXSideInput | None" = field(default=None, repr=False, compare=False)
+    section_diagnostics: tuple = ()
+    resolved_outside_outlet_state: object | None = None
 
     @property
     def ua_margin(self) -> float:

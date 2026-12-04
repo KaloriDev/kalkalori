@@ -1,5 +1,18 @@
 # Global wet-coil model providers
 
+For the v0.9.12 engineering-preview physical-section scope and qualifications, see
+[phase-change sections](phase_change_sections.md). A provider may opt in with
+`supports_crossflow_sections=True` only when its `simulate()` contract supports
+a physical one-section outside-mixed crossflow geometry, complete bulk outlet
+mixing, full serial inlet mass, resolved vapour removal and local drainage.
+The attribute is optional: existing global providers remain valid without it.
+Local applicability, timeout and independent balance checks remain mandatory.
+Section Rating can invert a compatible forward provider even when its native
+`supports_rating` flag is false. The optional `create_section_transport()`
+boundary described in [phase-change sections](phase_change_sections.md)
+avoids whole-operation overhead and supports thermal area independent of
+installed hydraulics, including required area above installed area.
+
 `BareTubeHeatExchanger.simulate` and `.rate` accept a direct model object as
 `wet_coil_provider`. Omission or explicit `None` selects
 `ElmahdyMitalasWetCoilProvider` for both operations:
@@ -264,3 +277,11 @@ the strict final solve. Legacy includes both in its existing bulk-mean and
 radial-finned Simulation networks; its Simulation-only scope remains unchanged.
 See [thermal fouling](thermal_fouling.md) for the distinct area bases and the
 lumped finned approximation. Installed hydraulics remain geometry-driven.
+
+
+Active multi-section Elmahdy AUTO requires the dedicated
+`allow_wet_counterflow_approximation=True` flag. This uses the same global
+provider and reports effective counterflow; it never declares
+`supports_crossflow_sections=True`. Explicit bare-tube BulkMean sections are
+ENGINEERING_ESTIMATE. Circular-fin sections additionally require
+`allow_experimental_wet_sections=True` and remain experimental.

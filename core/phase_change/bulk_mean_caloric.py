@@ -26,11 +26,11 @@ def gas_capacity(evaluator, mass_dry, inlet, outlet, humidity, fallback):
     return mass_dry*(evaluator.enthalpy(inlet,humidity)-evaluator.enthalpy(outlet,humidity))/(inlet-outlet)
 
 
-def bulk_mean_caloric_rates(hx,inside,outside):
+def bulk_mean_caloric_rates(hx,inside,outside, *, _evaluator=None):
     cap = detect_phase_change_capability(outside.provider)
     if not cap.capable or cap.provider_kind != "gas_mixture":
         return None
-    evaluator = WetGasEnthalpyEvaluator(outside.p,cap,reuse_dry_backend_state=True)
+    evaluator = _evaluator or WetGasEnthalpyEvaluator(outside.p,cap,reuse_dry_backend_state=True)
     provider = inside.provider
     raw = provider.provider if isinstance(provider,_PureWaterSinglePhaseGuardProvider) else provider
     coolant = InsideWallAdapter(hx.bundle,raw,inside.m_dot,inside.p)

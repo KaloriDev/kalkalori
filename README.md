@@ -35,7 +35,26 @@ and serialization**, enabling both open collaboration and commercial adoption.
 
 ---
 
-## Current Capabilities (v0.9.11.1)
+## Current Capabilities (v0.9.12)
+
+v0.9.12 adds explicitly selected BulkMean condensation section transport as an
+**ENGINEERING_ESTIMATE** for bare circular tubes, sensible coolant and exact
+physical row partitions. Known/unknown coolant-flow Rating, required thermal
+area below/above installed area, linked wet states and independent installed
+Simulation are retained. The necessary internal pinch preflight rejects
+incompatible prescribed temperature pairs before nonlinear inversion.
+
+Elmahdy remains the default. Active multi-section wet AUTO requires the separate
+`allow_wet_counterflow_approximation=True` authorization for a **global
+counterflow thermal approximation**. It retains installed geometry/hydraulics
+and reports requested/effective topology separately. Dry AUTO is unchanged.
+Circular-fin wet sections separately require
+`allow_experimental_wet_sections=True`; partial-wet topology accuracy remains
+unvalidated. All provider and hydraulic authorization checks still apply.
+See [scope and limitations](docs/phase_change_sections.md) and
+[release verification](docs/validation/v0.9.12_engineering_preview.md).
+Distributed wet-surface research and its prototype are retained for future
+2.x development. Simplified, defensible 0D closures may be considered in 0.10.x.
 
 v0.9.11.1 preserves the caller's outside hydraulic provider policy during
 native and legacy wet-coil refreshes, including nested phase-change calculations.
@@ -266,6 +285,11 @@ needed. The compatibility `flow_arrangement_resolved` label stays `crossflow`
 for this branch; dry results expose the actual `thermal_topology_model`,
 `n_thermal_sections`, and `inter_section_mixing`.
 
+The opt-in wet section path partitions physical rows and installed surface,
+then computes every local conductance from the selected provider. It does
+not use the dry `UA_total/N` assumption. Its section states retain humidity,
+gas composition, mass flow and explicitly based enthalpy, including drainage.
+
 `row_parity_mode="reset"` (default) preserves repeated physical row modules
 at exact section boundaries and the legacy global fallback for nonexact row
 partitions. `"continuous"` numbers alternating rows across the whole bank,
@@ -335,10 +359,15 @@ The development roadmap is documented in detail in:
 
 ➡️ [`docs/roadmap.md`](docs/roadmap.md)
 
-In short:
-- **0.x** — model calibration and accuracy improvements
-- **1.0.0** — stable, production-ready 0D engine
-- **2.0.0** — segmented / distributed (1D) solver
+- **0.9.x** — Extended Tube Systems
+- **0.10.x** — Thermo-Hydraulic Model Consolidation
+- **1.0.0** — Production-ready 0D Engineering Engine
+- **1.x.x** — Continued production 0D engine development
+- **2.x.x** — Distributed Thermo-Hydraulic Engine
+
+Future backlog items are candidates subject to source audits and validation,
+not guaranteed capabilities. Repository cleanup, confidentiality audit and Git
+history remediation remain mandatory before 1.0.0.
 
 ---
 
@@ -358,7 +387,7 @@ For the tube-side enhancement API, including public Yang2020 and Rossi2017
 twisted-tape models, the released Inaba1994 wire-coil model, and external
 providers, see
 [`docs/tube_side_enhancements.md`](docs/tube_side_enhancements.md).
-The current package version is v0.9.11.1. The completed v0.8.8 work retains
+The current package version is v0.9.12 (engineering preview). The completed v0.8.8 work retains
 shared tube-enhancement deadlines, independent required wall states and
 explicit provider failures during endpoint probes, together with
 [thermal fouling resistance support](docs/thermal_fouling.md) and the

@@ -13,7 +13,7 @@ for tubular heat exchangers with air or gas on the external side
 and liquid or steam on the tube side.
 """
 
-__version__ = "0.9.11.1"
+__version__ = "0.9.12"
 
 from core.heat_transfer.wet_coil_solver import (
     WetCoilSolverOptions, WetCoilConvergenceError, WetCoilTimeoutError,
@@ -23,3 +23,4 @@ from core.phase_change.wet_coil_provider import (
     WetCoilProviderUnsupportedError, ElmahdyMitalasWetCoilProvider,
     BulkMeanAnalogyWetCoilProvider,
 )
+from core.phase_change.feasibility import PhysicalInfeasibilityError

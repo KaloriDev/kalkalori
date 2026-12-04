@@ -16,6 +16,14 @@ from core.tests.outside_water_condensation_integration_test import hx as histori
 LEGACY = BulkMeanAnalogyWetCoilProvider()
 
 
+def pressure_options(hx):
+    # Historical thermal fixtures use the explicitly selected historical dry
+    # pressure reference. Preferred AUTO domains and permissions are tested
+    # independently in wet_coil_hydraulic_policy_test.py.
+    return (dict(finned_pressure_drop_provider='robinson_briggs_1966')
+            if hx.bundle.tube.surface_type.value != 'plain' else {})
+
+
 def historical_case(finned):
     inside, outside = _side_inputs()
     if finned:
@@ -26,14 +34,14 @@ def historical_case(finned):
 @pytest.fixture(scope="module", params=[False, True], ids=["bare", "finned"])
 def active(request):
     hx, a, b = historical_case(request.param)
-    return hx, a, b, hx.simulate(a, b, wet_coil_provider=LEGACY)
+    return hx, a, b, hx.simulate(a, b, wet_coil_provider=LEGACY, **pressure_options(hx))
 
 
 @pytest.fixture(scope="module")
 def margin_sweep(active):
     hx, a, b, zero = active
     return hx, a, b, [zero, *(hx.simulate(a, b, wet_coil_provider=LEGACY,
-        surface_margin=margin) for margin in (0.05, 0.10))]
+        surface_margin=margin, **pressure_options(hx)) for margin in (0.05, 0.10))]
 
 
 def test_zero_margin_regression_with_documented_v098_transport_correction(active):
@@ -162,7 +170,7 @@ def test_disabled_bypasses_legacy(finned, monkeypatch):
                         lambda *a, **k: pytest.fail("disabled wet solve"))
     hx, a, b = historical_case(finned)
     b = replace(b, phase_change_mode=PhaseChangeMode.DISABLED)
-    r = hx.simulate(a, b, wet_coil_provider=LEGACY, surface_margin=0.1)
+    r = hx.simulate(a, b, wet_coil_provider=LEGACY, surface_margin=0.1, **pressure_options(hx))
     assert r.converged and r.q > 0 and r.UA > 0
     assert not r.outside_phase_change.active
     assert r.outside_phase_change.m_dot_condensate == 0
@@ -222,6 +230,7 @@ def test_installed_hydraulics(active):
         temperature_in=b.T_in, temperature_out=r.T_out_outside, pressure=b.p,
         m_dot_inlet=pc.m_dot_gas_in, m_dot_midpoint=0.5*(pc.m_dot_gas_in+pc.m_dot_gas_out),
         m_dot_outlet=pc.m_dot_gas_out,
+        **pressure_options(hx),
     )
     assert r.final_result.A_o == hx.bundle.total_outer_area
     assert r.outside_dp_total == pytest.approx(bank.dp_total, rel=1e-12)
@@ -274,7 +283,8 @@ def test_shared_deadline_interrupts_legacy_iterations(monkeypatch, radial):
     monkeypatch.setattr(module, name, expires)
     hx, a, b = historical_case(radial)
     with pytest.raises(WetCoilTimeoutError):
-        hx.simulate(a, b, wet_coil_provider=LEGACY, wet_solver_options=WetCoilSolverOptions(timeout_s=1))
+        hx.simulate(a, b, wet_coil_provider=LEGACY, wet_solver_options=WetCoilSolverOptions(timeout_s=1),
+                    **pressure_options(hx))
     assert seen and all(c is seen[0] for c in seen)
     assert controls._active_budget.get() is None
 
@@ -282,8 +292,8 @@ def test_shared_deadline_interrupts_legacy_iterations(monkeypatch, radial):
 @pytest.mark.parametrize("finned,W", [(False, 0.004), (False, 0.016), (True, 0.016)])
 def test_default_remains_elmahdy_simulation(finned, W):
     hx, a, b = context(finned=finned, W=W)
-    default = hx.simulate(a, b, wet_coil_provider=None)
-    explicit = hx.simulate(a, b, wet_coil_provider=ElmahdyMitalasWetCoilProvider())
+    default = hx.simulate(a, b, wet_coil_provider=None, **pressure_options(hx))
+    explicit = hx.simulate(a, b, wet_coil_provider=ElmahdyMitalasWetCoilProvider(), **pressure_options(hx))
     for field in ('q', 'T_out_inside', 'T_out_outside', 'UA'):
         assert getattr(default, field) == getattr(explicit, field)
     assert default.wet_coil_diagnostics['global_wet_model'] == ElmahdyMitalasWetCoilProvider().model_id
@@ -369,6 +379,7 @@ def test_endpoint_onset_uses_bounded_0d_wet_zone_when_mean_fin_is_dry() -> None:
             phase_change_mode=PhaseChangeMode.AUTO,
         ),
         wet_coil_provider=LEGACY,
+        **pressure_options(hx),
     )
 
     phase = result.outside_phase_change

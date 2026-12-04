@@ -18,6 +18,36 @@ class BulkMeanClosure:
     other_temperature: float
 
 
+def outside_crossflow_wall_samples(*, UA, C_gas, C_other, T_gas_in,
+                                   T_other_in, gas_film_fraction, Q_latent):
+    """Four corner states of the same uniform-source crossflow field.
+
+    Returns (coolant bulk, gas bulk, interface) in K. The outside gas is
+    mixed transversely; coolant paths enter at T_other_in and remain unmixed.
+    Each path solves dTc/dy = (UA*(Tg-Tc) + b*L)/C_other. Its outlet depends
+    on the local gas temperature, not the mixed coolant outlet. Both fields
+    are monotone in each coordinate, so the corner interfaces bound the area
+    mean. These are extrema of this frozen-coefficient approximation, not a
+    resolved physical row/circuit model or a wet-area distribution.
+    """
+    # Share the transport input validation and its stable low/high-NTU limits.
+    transport = uniform_source_bulk_means(UA=UA, C_gas=C_gas, C_other=C_other,
+        T_gas_in=T_gas_in, T_other_in=T_other_in,
+        gas_film_fraction=gas_film_fraction, Q_latent=Q_latent,
+        flow_arrangement="crossflow")
+    gas_out = T_gas_in - (transport.heat_total-Q_latent)/C_gas
+    coolant_response = -math.expm1(-UA/C_other)
+    b = gas_film_fraction
+    samples = []
+    for gas in (T_gas_in, gas_out):
+        coolant_out = T_other_in + (gas-T_other_in+b*Q_latent/UA)*coolant_response
+        for coolant in (T_other_in, coolant_out):
+            interface = ((1-b)*gas + b*coolant
+                         + b*(1-b)*Q_latent/UA)
+            samples.append((coolant, gas, interface))
+    return tuple(samples)
+
+
 def _exponential_integrals(z):
     """Return integral exp(z*x), (1-x)*exp(z*x), (1-x)^2/2*exp(z*x)."""
     if abs(z) < 0.05:

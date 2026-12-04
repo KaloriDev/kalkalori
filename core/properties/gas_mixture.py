@@ -254,6 +254,10 @@ class GasMixturePropertyProvider:
     def at(self, T: float, p: float) -> FluidTransportProperties:
         """Return transport properties at T [K] and p [Pa]."""
         require_coolprop_backend(self.spec.backend)
+        from core.properties._operation_cache import scoped_gas_transport
+        cached = scoped_gas_transport(self, T, p)
+        if cached is not None:
+            return cached
         return self._coolprop_provider().at(T=T, p=p)
 
     def full_at(self, T: float, p: float) -> CoolPropProperties:

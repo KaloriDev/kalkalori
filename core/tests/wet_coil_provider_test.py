@@ -151,9 +151,13 @@ def test_shared_deadline_is_enforced(dry_results, monkeypatch):
 @pytest.mark.parametrize("finned,W", [(False, 0.004), (False, 0.016), (True, 0.016)])
 def test_default_explicit_numerical_freeze(finned, W):
     hx, a, b = context(finned, W)
-    default = hx.simulate(a, b, surface_margin=0.1, wet_coil_provider=None)
+    # This fixture is below the preferred hydraulic model's source Re domain.
+    # Compare thermal model selection using an explicitly qualified legacy
+    # dry pressure reference; AUTO source/authorization guards stay strict.
+    hydraulics = dict(finned_pressure_drop_provider='robinson_briggs_1966') if finned else {}
+    default = hx.simulate(a, b, surface_margin=0.1, wet_coil_provider=None, **hydraulics)
     explicit = hx.simulate(a, b, surface_margin=0.1,
-                           wet_coil_provider=ElmahdyMitalasWetCoilProvider())
+                           wet_coil_provider=ElmahdyMitalasWetCoilProvider(), **hydraulics)
     assert default.wet_coil_diagnostics["provider"]["model_id"] == ElmahdyMitalasWetCoilProvider().model_id
     for name in ("q", "T_out_inside", "T_out_outside", "UA", "Q_full", "Q_derated"):
         assert getattr(default, name) == getattr(explicit, name)

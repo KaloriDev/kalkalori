@@ -221,6 +221,8 @@ def _apply_legacy_outside(
     settings: PhaseChangeSettings | None = None,
     check=None,
     flow_arrangement=None,
+    _local_transport=False,
+    _enthalpy_evaluator=None,
 ):
     """Return a new ``HXSimulationResult`` with phase-change results applied.
 
@@ -370,6 +372,8 @@ def _apply_legacy_outside(
         solution = solve_outside_condensation(
             hx,
             surface_margin=dry_result.surface_margin,
+            _thermal_area_scale=(1/(1+dry_result.surface_margin) if _local_transport else None),
+            _enthalpy_evaluator=_enthalpy_evaluator,
             check=check,
             flow_arrangement=flow_arrangement,
             inside_provider=inside.provider,
@@ -655,6 +659,11 @@ def _apply_legacy_outside(
         warnings=tuple(warnings_list),
         wet_finned_surface=solution.wet_finned_surface,
     )
+
+    if _local_transport:
+        from core.phase_change.local_transport import local_wet_result
+        return local_wet_result(hx, dry_result, solution, inside_result, outside_result,
+                                warnings_list, inside, outside)
 
     T_mean_inside = mean_temperature(inside.T_in, solution.T_out_inside)
     T_mean_outside = mean_temperature(outside.T_in, solution.T_out_outside)

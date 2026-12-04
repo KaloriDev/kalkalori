@@ -137,6 +137,10 @@ class WaterSteamSaturationProperties:
     saturated_vapor: WaterSteamProperties
 
 
+from core.properties._operation_cache import exact_water_cache
+
+
+@exact_water_cache
 def water_steam_props_iapws97(
     T: Optional[float] = None,
     p: Optional[float] = None,
@@ -338,6 +342,7 @@ def _props_from_iapws_state(
     )
 
 
+@exact_water_cache
 def water_saturation_snapshot(p: float) -> WaterSteamSaturationProperties:
     """Return one cached-ready IAPWS saturation snapshot at pressure p [Pa]."""
     _validate_saturation_pressure(p)

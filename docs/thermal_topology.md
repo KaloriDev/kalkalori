@@ -20,6 +20,12 @@ bundle stores an explicit arrangement.
 
 ## Restricted physical model
 
+This section describes the unchanged dry law. The separate opt-in
+[phase-change section path](phase_change_sections.md) partitions physical
+geometry and resolves local state-dependent conductance. It does not impose
+the dry equal-UA assumption. Default source-profile active AUTO remains
+guarded until its local transport contract is independently implemented.
+
 Each of N longitudinal sections receives equal conductance `UA_total/N`.
 Both streams retain their full serial heat-capacity rates in each section.
 Within a section, the outside stream is transversely mixed and the inside
@@ -37,12 +43,13 @@ conductance requires an explicitly defined section-UA map and a future solver.
 
 The model supports dry single-phase bare and circular-finned calculations.
 Film, fin, contact, fouling, hydraulic and property-provider physics remain
-in their existing paths. Wet-model candidates and pure-water phase-change
-zone routes reject this new AUTO topology explicitly. Active gas condensation
-also rejects it. Selecting an explicit legacy arrangement retains existing
-phase-model applicability; the new law is never used for wet equivalent-UA
-reporting. For a known dry calculation with a phase-capable provider, use the
-existing `PhaseChangeMode.DISABLED` contract.
+in their existing paths. Pure-water phase-change zone routes retain an
+explicit guard. Active outside gas condensation can use the separate opt-in
+physical-section composition described above; it never uses this dry law
+as a wet equivalent-UA closure. Selecting an explicit legacy arrangement
+retains existing phase-model applicability. A known dry calculation can use
+`PhaseChangeMode.DISABLED`; the default provider also preserves supported
+dry AUTO operation when its established screen finds no condensation.
 
 ## Forward law
 
@@ -166,3 +173,12 @@ solve the connected cell port balances, and have Rating numerically invert
 that same forward solver. It must retain physical side identity and mixing
 assumptions and pass independent matrix/reference checks. Fractional-N,
 averaged-F and tube-count-derived UA heuristics are outside this release.
+
+
+For v0.9.12 active wet multi-section AUTO, the dedicated
+`allow_wet_counterflow_approximation=True` option permits the existing global
+Elmahdy counterflow engineering approximation. It retains the physical
+hydraulic circuit and exact dry AUTO behavior, and reports requested/effective
+thermal topology separately without section-resolved wet results. The option
+is independent of all provider-policy permissions. See
+[wet section scope](phase_change_sections.md).

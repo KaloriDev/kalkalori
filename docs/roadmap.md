@@ -25,19 +25,22 @@ Interpretation in KalKalori:
   Models are usable, but correlations and assumptions are still being refined.
   API may evolve.
 
-- **1.0.0** — production-ready **0D heat exchanger engine**  
+- **1.0.0** — production-ready **0D engineering engine**
   Stable API, validated results within declared applicability limits.
 
-- **2.0.0** — segmented / distributed (1D) solver  
+- **1.x.x** — continued production **0D engine development**
+  Further capabilities within the declared 0D modelling scope.
+
+- **2.x.x** — **distributed thermo-hydraulic engine**
   Fundamental change in modelling approach.
 
 ---
 
 ## Current Status
 
-**Current version:** `v0.9.11.1` — wet hydraulic policy propagation hotfix
+**Current version:** `v0.9.12` — phase-change counter-crossflow engineering preview
 **Completed development line:** `0.8.x` (final planned release: `v0.8.8`)
-**Active public line:** `0.9.x` — elliptical/finned geometry foundation and dry thermal topology
+**Active public line:** `0.9.x` — Extended Tube Systems
 **Model level:** MVP_0D  
 **Scope:** Bare/circular-finned exchangers and the explicitly reconstructed dry
 Zhao rectangular-finned-ellipse baseline, forced external flow,
@@ -53,15 +56,29 @@ and distributed thermal resolution remain future work.
 
 ## Roadmap Overview
 
-### v0.9.12 — Development backlog
+| Version line | Development scope |
+| --- | --- |
+| 0.9.x | Extended Tube Systems |
+| 0.10.x | Thermo-Hydraulic Model Consolidation |
+| 1.0.0 | Production-ready 0D Engineering Engine |
+| 1.x.x | Continued production 0D engine development |
+| 2.x.x | Distributed Thermo-Hydraulic Engine |
 
-- Investigate the pre-existing wet-provider fixture failure
-  `core/tests/wet_coil_provider_test.py::test_default_explicit_numerical_freeze[True-0.016]`.
-  Its finned AUTO dry-reference calculation violates the Genić Reynolds
-  applicability interval `550 < Re_de < 130000` before the final wet hydraulic
-  refresh. The same failure was independently reproduced with the pre-hotfix
-  integration. Retain the applicability guard and fixture pending investigation;
-  this is distinct from a policy-propagation regression.
+Future backlog items are research and implementation candidates subject to
+source audits, applicability assessment and validation. They are not guaranteed
+model capabilities or scheduled deliveries.
+
+### Existing regression limitation (retained)
+
+- The complete v0.9.12 public collection retains 35 failures and 12 fixture
+  errors at five unchanged finned hydraulic applicability/authorization gates.
+  Representatives reproduce on the preserved starting HEAD. Review fixture
+  geometries and explicit policies without widening source ranges or adding a
+  fallback. See the [release verification](validation/v0.9.12_engineering_preview.md).
+- The previously isolated wet-provider freeze fixture also violates the Genić
+  open Reynolds interval `550 < Re_de < 130000` in its dry reference. Keep this
+  source boundary and its prior evidence; wet hydraulic policy propagation
+  does not authorize an out-of-domain correlation.
 
 ### v0.9.11.1 — Wet Hydraulic Policy Propagation (implemented)
 
@@ -231,10 +248,11 @@ wet hydraulics remain excluded.
 ---
 
 
-### Deferred and unassigned work
+### Further research scope
 
-These topics remain on the roadmap but are not assigned to a release number
-or implementation order.
+Condensate management and wet-surface hydraulics are candidates for the 0.10.x
+consolidation backlog below. Other topics in this section remain unassigned to
+a release number or implementation order.
 
 #### Condensate management
 
@@ -438,8 +456,25 @@ Weighted / unequal-section counter-crossflow is future scope: specify
 balances, and numerically invert that same forward solver for Rating.
 Weights must follow an explicit section-UA map, with independent matrix and
 forward/inverse verification. No fractional-N or averaged-F heuristic is
-planned. Wet/phase-change network coupling and exact circuit maps remain
-separate future extensions.
+planned. Wet coupling is now covered by the qualified v0.9.12 physical-section
+path below; exact individual tube circuit maps remain a separate extension.
+
+### v0.9.12 — Phase-change counter-crossflow (engineering preview)
+
+Physical section geometry/state propagation, countercurrent interfaces,
+thermal-only local transport, exact property reuse, known/unknown coolant-flow
+Rating, required area below/above installed area, independent installed
+Simulation and linked-state reporting are retained. Bare-tube BulkMean sections
+are ENGINEERING_ESTIMATE. Circular-fin partial-wet sections require separate
+experimental authorization; validated wet topology accuracy is outside scope.
+
+The necessary passive/drained internal-pinch preflight rejects impossible
+compatible temperature targets before inversion. Elmahdy remains the default;
+its global counterflow thermal approximation for active multi-section AUTO
+requires `allow_wet_counterflow_approximation=True`. Exact dry AUTO, explicit
+legacy paths and all hydraulic/provider policies remain in force.
+See [scope](phase_change_sections.md) and
+[verification](validation/v0.9.12_engineering_preview.md).
 
 ### Later v0.9.x — Further regular non-round models
 
@@ -457,7 +492,7 @@ These milestones have no promised dates or selected production correlations.
 
 ---
 
-### v0.10.x — Non-Standard Tube Geometries (Empirical / Provider-Based)
+### Later v0.9.x — Non-Standard Tube Geometries (Empirical / Provider-Based)
 
 **Goal:**
 Enable geometries whose performance cannot be described by the regular smooth
@@ -480,10 +515,38 @@ tube families and must be supplied through empirical or provider-based data.
 ---
 
 
-## v1.0.0 — Production-Ready 0D Engine
+## v0.10.x — Thermo-Hydraulic Model Consolidation
 
-Broad repository and private-workflow cleanup is deferred until just before
-v1.0.0; it was not part of the completed v0.9.7–v0.9.9 corrections.
+Consolidate existing 0D models and their thermal/hydraulic interfaces before
+production release. Simplified, defensible 0D wet-surface closures may be
+considered here; distributed wet-surface transport belongs to 2.x development.
+
+Research and implementation candidates, subject to source audits:
+
+- Fouling-layer thickness and roughness.
+- Effective fouled flow geometry and pressure drop.
+- Consolidation of existing 0D wet-surface models.
+- Wet-surface hydraulics.
+- Condensate film and drainage.
+- Condensate entrainment and carryover.
+- Critical gas velocities for droplet entrainment.
+- Liquid retention and bridging between fins.
+- Numerical robustness, performance and validation.
+
+Each candidate requires documented assumptions, source applicability and
+independent verification before implementation can be claimed. These items
+are not guaranteed model capabilities. Current unsupported diagnostics,
+provider defaults and model qualifications remain authoritative.
+
+---
+
+## v1.0.0 — Production-ready 0D Engineering Engine
+
+Mandatory release preparation before v1.0.0 includes repository and
+private-workflow cleanup, a confidentiality audit and Git history remediation.
+This work remains outstanding; it was not part of the completed v0.9.7–v0.9.12
+implementation and verification. Existing private evidence must be preserved
+through that preparation.
 
 This release marks the **maturity of the 0D modelling approach**.
 
@@ -499,7 +562,15 @@ This release marks the **maturity of the 0D modelling approach**.
 
 ---
 
-## v2.0.0 — Segmented / Distributed Model (1D)
+## v1.x.x — Continued production 0D engine development
+
+Continue maintaining and extending the production 0D engine within documented
+applicability limits, with API compatibility, numerical robustness, performance
+and validation considered for each change.
+
+---
+
+## v2.x.x — Distributed Thermo-Hydraulic Engine
 
 **New physical paradigm.**
 
@@ -513,6 +584,33 @@ This release marks the **maturity of the 0D modelling approach**.
 **Impact:**
 - breaking API changes
 - fundamentally new solver architecture
+
+### Distributed wet-surface research
+
+Develop a common local radial-surface response coupled to conservative heat,
+moisture and coolant transport, with its own explicit provider identity. The
+complete independent prototype and diagnostic evidence are preserved separately
+for future 2.x development; they are research evidence, not v0.9.12 production
+physics.
+
+Required research and verification:
+
+- Crossflow mixed/unmixed and counterflow opposite-end boundary conditions.
+- Local condensation onset and integration over actual surface temperatures.
+- Moisture depletion, latent feedback and local condensate drainage enthalpy.
+- Variable thermophysical properties with consistent enthalpy references.
+- Mass-transfer basis, humidity-ratio versus mass-fraction normalization,
+  Lewis analogy and Stefan-flow audit.
+- Adaptive wet-front integration, mesh convergence within a fixed physical
+  circuit and independent numerical references for both topologies.
+- Independent experimental validation and quantified applicability/uncertainty.
+
+A frozen dry-field condensation quadrature is insufficient: heat and moisture
+feedback must update the bulk states from the same fluxes. The conservative
+prototype closes balances and approaches the dry reference, but near-onset
+condensation remains sensitive to spatial refinement. No offsets, fitted
+coefficient changes or forced topology ordering are proposed. Existing
+BulkMean and Elmahdy physical coefficients remain unchanged in v0.9.12.
 
 ---
 
@@ -554,4 +652,5 @@ KalKalori development prioritizes:
 4. **Clean separation between open core and commercial extensions**
 
 The path from `v0.x` to `v1.0.0` is about **accuracy and confidence**.  
-The jump to `v2.0.0` is about **model fidelity and complexity**.
+The `v1.x.x` line continues production 0D development.
+The `v2.x.x` line adds **distributed thermo-hydraulic modelling**.
