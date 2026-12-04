@@ -53,7 +53,8 @@ Circular-fin wet sections separately require
 unvalidated. All provider and hydraulic authorization checks still apply.
 See [scope and limitations](docs/phase_change_sections.md) and
 [release verification](docs/validation/v0.9.12_engineering_preview.md).
-Distributed wet-surface physics is deferred to v0.9.13.
+Distributed wet-surface research and its prototype are retained for future
+2.x development. Simplified, defensible 0D closures may be considered in 0.10.x.
 
 v0.9.11.1 preserves the caller's outside hydraulic provider policy during
 native and legacy wet-coil refreshes, including nested phase-change calculations.
@@ -358,10 +359,15 @@ The development roadmap is documented in detail in:
 
 ➡️ [`docs/roadmap.md`](docs/roadmap.md)
 
-In short:
-- **0.x** — model calibration and accuracy improvements
-- **1.0.0** — stable, production-ready 0D engine
-- **2.0.0** — segmented / distributed (1D) solver
+- **0.9.x** — Extended Tube Systems
+- **0.10.x** — Thermo-Hydraulic Model Consolidation
+- **1.0.0** — Production-ready 0D Engineering Engine
+- **1.x.x** — Continued production 0D engine development
+- **2.x.x** — Distributed Thermo-Hydraulic Engine
+
+Future backlog items are candidates subject to source audits and validation,
+not guaranteed capabilities. Repository cleanup, confidentiality audit and Git
+history remediation remain mandatory before 1.0.0.
 
 ---
 

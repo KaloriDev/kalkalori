@@ -39,8 +39,10 @@ The project follows **Semantic Versioning (SemVer)**:
 - Corrected bare crossflow wall-mean containment to use extrema of its native
   uniform-source transport field, independently verified by local stream
   integration. The two-point wet-area proxy and physical tolerances are unchanged.
-- Deferred distributed wet-surface physics to v0.9.13 with its own future
-  provider identity. Existing wet physical coefficients are unchanged.
+- Retained distributed wet-surface research and its prototype for future 2.x
+  development with its own future provider identity. Simplified, defensible
+  0D closures may be considered in the 0.10.x consolidation backlog, subject
+  to source audits and validation. Existing wet physical coefficients are unchanged.
 - Engineering preview scope and verification are documented in
   `docs/validation/v0.9.12_engineering_preview.md`; no industrial wet accuracy
   or validated wet topology ordering is claimed.
