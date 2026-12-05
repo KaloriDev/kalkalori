@@ -24,3 +24,11 @@ from core.phase_change.wet_coil_provider import (
     BulkMeanAnalogyWetCoilProvider,
 )
 from core.phase_change.feasibility import PhysicalInfeasibilityError
+from core.condensate import (
+    CondensateManagementOptions, CondensateManagementResult,
+    CondensateOperatingState, CondensateGeometry, EngineeringCondensateProvider,
+    SurfaceCondition, DropSize, AerodynamicAssumptions, PhysicalOrientation,
+    DrainageAssumptions, EdgeAssumptions, TransportAssumptions, WetHydraulicOptions,
+    LiquidProperties, PressureReference, assess_condensate, assess_condensate_result,
+    condensate_reporting_fields,
+)

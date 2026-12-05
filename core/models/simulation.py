@@ -186,6 +186,7 @@ from core.phase_change.types import (
 )
 
 if TYPE_CHECKING:
+    from core.condensate.types import CondensateManagementResult
     from core.phase_change.wet_finned_surface import WetFinnedSurfaceResult
 
 
@@ -424,6 +425,8 @@ class HXSimulationResult:
     outside_input: "HXSideInput | None" = field(default=None, repr=False, compare=False)
     section_diagnostics: tuple = ()
     resolved_outside_outlet_state: object | None = None
+    # Optional post-convergence engineering assessment; never feeds thermal state.
+    condensate_management: CondensateManagementResult | None = field(default=None, repr=False, compare=False)
 
     @property
     def ua_margin(self) -> float:
