@@ -100,6 +100,16 @@ an explicit geometry approximation. Tapered gaps do not qualify for automatic
 uniform two-film restriction. On horizontal fin faces, gravity supplies no
 in-plane drainage; a shear-driven or perimeter/root path needs its own inputs.
 
+For a horizontal bare tube the representative collection path remains half its
+outside perimeter. For a vertical bare tube (either axial sign), it is the full
+effective axial tube length. This is an engineering collection-length hypothesis,
+not a measurement of the connected wet length. Explicit
+`drainage.collection_length` remains authoritative. Inclined or unresolved bare
+axes need a supplied physically justified path; missing path/orientation remains
+unassessed. Rating required area and installed Simulation generation area remain
+separate loading scopes; neither rescales the physical tube length. Transverse
+fin faces retain their own paths and gravity projections.
+
 ## Compact engineering preset and alternatives
 
 The selectable preset uses equivalent-volume diameter `d_v=0.5*l_c`, where

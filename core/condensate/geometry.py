@@ -157,6 +157,22 @@ def resolve_condensate_geometry(bundle, options):
                     declared.append('explicit ellipse parameter, physical axis and geometric normal/curvature')
             if radius is None:
                 limitations.append('ELLIPSE_LOCAL_PARAMETER_OR_FRAME_UNRESOLVED')
+        # A circumferential path drains around a horizontal tube. On a
+        # vertical tube gravity instead acts along its axis, irrespective of
+        # the sign used for the tube-side flow direction. This is a geometric
+        # engineering hypothesis, not a measured connected wet length.
+        if axis is not None and abs(abs(axis[2])-1.) < 1e-10:
+            length = core.length_effective
+            declared.append('full effective axial tube length as representative vertical bare-tube '
+                            'collection path; connected wet length is not measured')
+        elif axis is not None and abs(axis[2]) < 1e-10:
+            declared.append('half outside perimeter as representative horizontal bare-tube collection path')
+        else:
+            length = None
+            if options.drainage.collection_length is None:
+                limitations.append('BARE_DRAINAGE_PATH_REQUIRES_EXPLICIT_LENGTH')
+            else:
+                declared.append('explicit collection length supplies the unresolved/inclined bare-tube path')
     else:
         return CondensateGeometry('unsupported', gas_direction=gas,
             limitations=('GEOMETRY_REQUIRES_JUSTIFIED_LOCAL_SCENARIO',))

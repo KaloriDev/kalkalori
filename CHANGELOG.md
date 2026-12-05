@@ -7,6 +7,10 @@ The project follows **Semantic Versioning (SemVer)**:
 
 ## [0.10.0] — 2026-12-05 — Condensate Management & Wet Hydraulics
 
+- Corrected automatic vertical bare-tube drainage to use a declared full
+  effective axial-length hypothesis for either axial sign. Explicit path
+  overrides remain authoritative; horizontal paths and fin-face drainage are
+  retained, while unresolved/inclined bare paths need independent inputs.
 - Added an explicitly selected and authorized 0D condensate assessment after
   accepted Rating/Simulation convergence, with separate required/installed area
   semantics. Disabled behavior and native thermal, composition, drainage-energy
