@@ -80,7 +80,7 @@ def test_audited_reference_geometry_re_xi_and_eq15(layout, xi, zeta, dp):
 
 @pytest.mark.parametrize("layout", ["inline", "staggered"])
 @pytest.mark.parametrize("rows", [1, 2, 3, 4, 5, 7, 12])
-def test_no_invented_short_row_correction(layout, rows):
+def test_unqualified_short_banks_remain_rejected(layout, rows):
     if rows < 5:
         with pytest.raises(ValueError, match="C_Nr"):
             evaluate_finned_tube_pressure_drop(request(layout, n_rows=rows), provider="genic2006_"+layout)

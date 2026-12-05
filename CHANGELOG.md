@@ -11,6 +11,11 @@ The project follows **Semantic Versioning (SemVer)**:
   effective axial-length hypothesis for either axial sign. Explicit path
   overrides remain authoritative; horizontal paths and fin-face drainage are
   retained, while unresolved/inclined bare paths need independent inputs.
+- Qualified normal STAGGERED circular solid-fin banks with two to four rows
+  for an explicitly authorized Genić unity-row engineering approximation.
+  Original row-law uncertainty, non-conservative status and combined taper
+  limitations are reported. Strict source use, one-row banks and changing gas
+  mass remain rejected; N>=5 numerics and INLINE AUTO are retained.
 - Added an explicitly selected and authorized 0D condensate assessment after
   accepted Rating/Simulation convergence, with separate required/installed area
   semantics. Disabled behavior and native thermal, composition, drainage-energy
@@ -29,9 +34,11 @@ The project follows **Semantic Versioning (SemVer)**:
 - Added separate opt-in fixed-K area, qualified ideal laminar-channel and
   explicit extra-loss pressure scenarios. Only resolved irreversible loss is
   changed; native signed acceleration and pressure-scope contracts are retained.
-- Added pure report fields, a manufactured example, 71 independent synthetic
+- Added pure report fields, a manufactured example, 71 initial independent synthetic
   test cases and the [model guide](docs/condensate_management.md) with
   [verification and mechanism decisions](docs/validation/v0.10.0_condensate_management.md).
+- Added 34 focused synthetic pre-merge cases for axial drainage and qualified
+  short banks; see the [correction checks](docs/validation/v0.10.0_premerge_corrections.md).
 - Normal sessile lift-off, automatic bridge formation/rupture, film-wave shedding,
   outlet carryover fraction and universal wet-bank validation remain unresolved.
   Existing hydraulic fixture limitations and the mandatory confidentiality/Git

@@ -72,8 +72,10 @@ drag. No factor-of-four conversion enters this model.
 
 ## Applicability and engineering extensions
 
-Both providers require at least five physical rows. Fewer rows are rejected
-in all modes: no unclosed short-bank correction is approximated.
+The original source/asymptotic path requires at least five physical rows.
+Normal staggered banks with two to four rows have the separately qualified
+engineering treatment below. One-row banks and explicit short INLINE Genić
+remain rejected.
 Eq.(10) always rejects `Rd<1`; the separate dense-packing Eq.(11) is absent.
 It checks `Pt/d<=3.5`, `Pl/d<=3.5` and the open Reynolds interval
 `550<Re_de<130000`; the cited open-access staggered reproduction reports
@@ -84,10 +86,51 @@ Floating-point boundary comparisons allow only numerical roundoff (relative
 
 Pitch/Ri/Re violations produce `genic2006_source_domain_extrapolation` in
 non-strict mode and raise in strict mode. Wrong layout/family, unauthorized taper,
-invalid geometry/area, dense packing and short banks always raise. There is
+invalid geometry/area, dense packing and unsupported short banks always raise. There is
 no automatic fallback. `SOURCE_DOMAIN_PASS` in diagnostics means the
 **audited explicit equation limits** pass; it does not establish a complete
 multidimensional accuracy envelope or calibration coverage.
+
+### Qualified normal-staggered short banks (two to four rows)
+
+Genić section 3.4, Eqs.(13)–(16), defines the row correction as
+`delta_p = xi*(N*Pl/de)*rho*w_min²/2*C_Nr`. `C_Nr` multiplies the
+whole-bank loss after the physical row count has entered `L=N*Pl`.
+It is a factor relative to the asymptotic average per-row loss, not another
+row count or a replacement for `N`. The native xi normalization remains intact.
+
+The primary publication reports different short-bank findings: Brauer's
+staggered row effect ends at two rows, Yudin's at five, while Weierman reports
+little staggered variation (for a 50.8 mm tube family). The original
+Reynolds/geometry-dependent corrections and joint applicability were not
+recovered. Their one-row factors must not be used for every short bank, and no
+interpolation is inferred from those endpoints.
+
+For **normal staggered N=2–4 only**, this implementation permits the engineering
+hypothesis `C_Nr=1`, motivated by the reported Brauer boundary and weak
+Weierman row effect. This is an inference from the reported evidence, not the
+original Brauer/Yudin law, experimental validation or a conservative bound.
+Yudin's differing boundary remains an uncertainty, particularly at low row
+count. It is not a guarantee of negligible row effects for every fin geometry.
+
+Both explicit Genić and AUTO require `allow_engineering_estimates=True` for
+this scope; strict source mode rejects it. All existing normal-bank geometry
+and open Reynolds limits must pass, including for an explicit short selector.
+Constant gas mass flow is required. No arbitrary-error fallback is added.
+The authorized linear-taper extension may combine its existing exact geometry
+mapping with this unity-row hypothesis; that joint use remains unvalidated
+and reports both qualifications. Existing taper, non-air, root and mean-state
+guards/qualifications are retained. The N>=5 numerical path is unchanged.
+
+Selectors remain `genic2006_staggered`, `genic2006_staggered_tapered` and
+`auto`; no new CASE configuration layer is needed. A short result reports
+method `genic2006_staggered_short_bank` (or
+`genic2006_staggered_tapered_short_bank`), `row_correction=1`,
+`row_status=QUALIFIED_SHORT_STAGGERED_UNITY_APPROXIMATION`, and
+`row_evidence_classification=SOURCE_REPORTED_ENGINEERING_APPROXIMATION`.
+`row_correction_source_equation_closed=False` explicitly distinguishes the
+unrecovered row law from the verified base equation. Bank selection metadata
+also carries the row qualification. INLINE AUTO remains Frass Eq.191.
 
 The original selectors require constant-thickness fins. A gas-facing root layer can use
 `D_root` in non-strict mode with an explicit

@@ -26,6 +26,14 @@ AUTO follows these rules:
    and execution errors. Authorization does not relax AUTO's scalar limits.
    There is no fallback to Robinson–Briggs or substitution after failure.
 
+Normal staggered banks with two to four rows can use the explicitly qualified
+Genić unity-row engineering approximation under the same authorization policy.
+Strict source mode and one-row banks remain rejected. The result identifies
+the short-bank hypothesis and its unresolved original row-law provenance;
+it is not a universal or conservative row correction. Existing N>=5 arithmetic
+and INLINE AUTO are unchanged. See the
+[short-bank applicability and normalization](genic2006_finned_hydraulics.md#qualified-normal-staggered-short-banks-two-to-four-rows).
+
 `SOURCE_DOMAIN_PASS` describes the implemented scalar limits, without claiming
 complete joint calibration coverage. Genić's raw calibration data remain
 unavailable. Read its [source and applicability guide](genic2006_finned_hydraulics.md).
