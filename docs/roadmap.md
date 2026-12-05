@@ -38,9 +38,9 @@ Interpretation in KalKalori:
 
 ## Current Status
 
-**Current version:** `v0.9.12` — phase-change counter-crossflow engineering preview
+**Current version:** `v0.10.0` — Condensate Management & Wet Hydraulics
 **Completed development line:** `0.8.x` (final planned release: `v0.8.8`)
-**Active public line:** `0.9.x` — Extended Tube Systems
+**Active public line:** `0.10.x` — Thermo-Hydraulic Model Consolidation
 **Model level:** MVP_0D  
 **Scope:** Bare/circular-finned exchangers and the explicitly reconstructed dry
 Zhao rectangular-finned-ellipse baseline, forced external flow,
@@ -49,8 +49,10 @@ tube-bank hydraulic balance,
 local nozzle/chamber/tube-sheet/return losses, unified surface-margin reporting,
 alternating staggered-row tube counts, tube-side enhancement providers and
 smooth laminar thermal development and independent inside/outside thermal
-fouling resistances. Active wet-finned pressure drop
-and distributed thermal resolution remain future work.
+fouling resistances. An opt-in post-convergence condensate assessment supplies
+local film, drop, edge, transport and capillary estimates with separate qualified
+wet-pressure scenarios. Universal wet-finned pressure-drop validation and
+distributed thermal resolution remain future work.
 
 ---
 
@@ -239,31 +241,33 @@ This is a global 0D extension. It does not add row-wise, longitudinal or
 circuit-wise thermal marching, and `n_passes_transverse` is not thermal
 segmentation. A cold endpoint / dry bulk-mean mismatch uses the declared
 linear 0D endpoint wet-zone fallback, not a spatial temperature map. Formed
-condensate is assumed to drain completely from the
-modelled gas phase. Film retention, drainage geometry, flooding/bridging,
-droplet carryover or re-entrainment, re-evaporation, frost/ice, acid dew point,
-multiple condensables, flow maldistribution, condensate-film resistance and
-wet hydraulics remain excluded.
+condensate is assumed to drain completely from the modelled gas phase. The
+v0.10.0 post-convergence assessment estimates local drainage, retention and
+release independently; it does not feed inventory back into this thermal
+balance. Universal flooding/bridge rupture, outlet carryover, re-evaporation,
+frost/ice, acid dew point, multiple condensables, flow maldistribution and
+condensate-film thermal resistance remain excluded.
 
 ---
 
 
 ### Further research scope
 
-Condensate management and wet-surface hydraulics are candidates for the 0.10.x
-consolidation backlog below. Other topics in this section remain unassigned to
-a release number or implementation order.
+Qualified local condensate management and wet-pressure scenarios are implemented
+in v0.10.0. Their unresolved mechanisms and other topics in this section remain
+unassigned to a release number or implementation order.
 
 #### Condensate management
 
-- film retention and drainage
-- carryover and droplet re-entrainment
+- dynamically coupled film retention and drainage
+- outlet carryover mass fraction and re-entrainment after impacts
 - re-evaporation
-- liquid-inventory, retention and drainage-path diagnostics
+- bridge formation/rupture, film-wave shedding and local re-deposition
 
 These effects are strongly geometry-dependent (bundle layout, fin joints and
 drainage path) and require a dedicated liquid-inventory model beyond the
-implemented wet thermal surface response.
+implemented wet thermal surface response and the independent v0.10.0 local
+engineering scenarios.
 The current 0D model continues to explicitly assume full condensate drainage
 where that assumption is documented.
 
@@ -518,19 +522,36 @@ tube families and must be supplied through empirical or provider-based data.
 ## v0.10.x — Thermo-Hydraulic Model Consolidation
 
 Consolidate existing 0D models and their thermal/hydraulic interfaces before
-production release. Simplified, defensible 0D wet-surface closures may be
-considered here; distributed wet-surface transport belongs to 2.x development.
+production release. v0.10.0 implements the qualified local condensate assessment
+described below. Distributed wet-surface transport belongs to 2.x development.
 
-Research and implementation candidates, subject to source audits:
+### v0.10.0 — Condensate Management & Wet Hydraulics
+
+Explicit opt-in and engineering authorization add an assessment after accepted
+Rating/Simulation convergence. Independent mechanisms cover planar-film loading,
+signed shear and drainage branches; contact-line motion with directional gravity;
+specified-neck release; separately selectable settling drag laws and transport;
+and static capillary/bridge helpers. Geometry-aware presets supply declared
+dimensions and compact sensitivity alternatives. Qualified pressure scenarios
+change a separate irreversible-loss estimate while preserving native pressure
+and signed acceleration. Thermal duty, coefficients, vapor removal and energy
+accounting remain unchanged. See [model scope](condensate_management.md) and
+[verification](validation/v0.10.0_condensate_management.md).
+
+Automatic bridge formation/rupture, normal sessile lift-off, film-wave shedding,
+an outlet carryover fraction and universal wet-bank pressure validation remain
+unclosed. Missing geometry produces controlled unassessed mechanisms.
+
+Further research and implementation candidates, subject to source audits:
 
 - Fouling-layer thickness and roughness.
 - Effective fouled flow geometry and pressure drop.
 - Consolidation of existing 0D wet-surface models.
-- Wet-surface hydraulics.
-- Condensate film and drainage.
-- Condensate entrainment and carryover.
-- Critical gas velocities for droplet entrainment.
-- Liquid retention and bridging between fins.
+- Validation and broader geometry coverage for wet-surface hydraulics.
+- Coupled condensate film and drainage.
+- Condensate outlet carryover and post-impact re-entrainment.
+- Normal detachment and film-shedding velocities.
+- Bridge formation, stability and rupture between fins.
 - Numerical robustness, performance and validation.
 
 Each candidate requires documented assumptions, source applicability and
@@ -545,7 +566,7 @@ provider defaults and model qualifications remain authoritative.
 Mandatory release preparation before v1.0.0 includes repository and
 private-workflow cleanup, a confidentiality audit and Git history remediation.
 This work remains outstanding; it was not part of the completed v0.9.7–v0.9.12
-implementation and verification. Existing private evidence must be preserved
+implementation and verification or the v0.10.0 assessment. Existing private evidence must be preserved
 through that preparation.
 
 This release marks the **maturity of the 0D modelling approach**.

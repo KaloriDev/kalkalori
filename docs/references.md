@@ -609,6 +609,38 @@ Engineering for Gas Turbines and Power*,
 [DOI 10.1115/1.2816688](https://doi.org/10.1115/1.2816688), is recorded
 bibliographically; its complete equations were not independently audited.
 
+## Condensate engineering balances
+
+The [condensate model guide](condensate_management.md) distinguishes independent
+force/momentum derivations from source-specific coefficients and geometry.
+Only equations and bibliographic links are included; no source prose, PDFs,
+figures, external code or experimental datasets are redistributed.
+
+- Stern et al. (2025), *Furmidge Equation Revisited*,
+  [open full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC12080332/).
+  Contact-line retention and the profile-dependent coefficient do not determine
+  normal detachment or a universal aerodynamic drag coefficient.
+- Reitze, Grünewald and Riese (2021), *Concept of a Flexible Wetted-Wall Column
+  for the Distillation of Specialty Chemicals*, Chemical Engineering & Technology
+  44, 1327–1335, [DOI](https://doi.org/10.1002/ceat.202000468),
+  [national-library full text](https://d-nb.info/1234508958/34), Eqs. 21–25.
+  Planar momentum/flux equations are transferable under their assumptions.
+  The empirical interfacial factor's stated liquid-Reynolds domain is not
+  imported for low-loading fin films.
+- [van Wachem et al. (2025), Eq. 3.6](https://doi.org/10.1017/jfm.2025.10526)
+  restates Schiller–Naumann. The implementation retains its Re<1000 domain.
+- [Sommers et al. (2012), author full text, Eq. 18](https://ceclnx01.cec.miamioh.edu/~sommerad/ETFS_article%20(July%202012).pdf)
+  reproduces the separate intermediate-Reynolds sphere formula used above
+  Re=200 and below Re=4000. It is not a sessile-drop drag closure.
+- [Ervik and Bjoerklund (2017)](https://arxiv.org/abs/1712.01567), Eqs. 40/48,
+  documents creeping-flow interface limits. A conservative explicit Reynolds
+  eligibility screen remains separate from the analytical limiting law.
+- Chen et al. (2020), *Vertical Wind Effect on Slope and Shape Parameters of
+  Gamma Drop Size Distribution*, Journal of Atmospheric and Oceanic Technology
+  37, 243–262, [DOI](https://doi.org/10.1175/JTECH-D-18-0026.1), Eq. 2,
+  reproduces the Atlas reference-air rain fit. It is a separately authorized
+  reference comparison, without arbitrary-property flue-gas rescaling.
+
 ## Private Reference Sources
 
 Project source policy: built-in engineering correlations must be independently

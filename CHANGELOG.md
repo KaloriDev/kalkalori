@@ -5,6 +5,34 @@ All notable changes to KalKalori are documented in this file.
 The project follows **Semantic Versioning (SemVer)**:
 `MAJOR.MINOR.PATCH`.
 
+## [0.10.0] — 2026-12-05 — Condensate Management & Wet Hydraulics
+
+- Added an explicitly selected and authorized 0D condensate assessment after
+  accepted Rating/Simulation convergence, with separate required/installed area
+  semantics. Disabled behavior and native thermal, composition, drainage-energy
+  and pressure results remain unchanged.
+- Added planar-film loading, signed shear, drainage branches, geometric capacity
+  and qualified steady inventory; contact-line motion with directional gravity;
+  specified-neck whole-drop edge release; and independent released-drop transport.
+- Added declared capillary-size/wettability/exposure presets and compact
+  alternatives, measured overrides, geometry/physical-orientation adapters and
+  explicit missing/inapplicable-mechanism results. Scenario extrema are not
+  confidence intervals or safety bounds.
+- Preserved separately selectable Schiller–Naumann Re<1000 transport and the
+  extended-sphere branch. Transition gaps, creeping-flow eligibility and
+  reference-air rain restrictions are explicit. Added analytical capillary,
+  specified-bridge and projected-blockage helpers.
+- Added separate opt-in fixed-K area, qualified ideal laminar-channel and
+  explicit extra-loss pressure scenarios. Only resolved irreversible loss is
+  changed; native signed acceleration and pressure-scope contracts are retained.
+- Added pure report fields, a manufactured example, 71 independent synthetic
+  test cases and the [model guide](docs/condensate_management.md) with
+  [verification and mechanism decisions](docs/validation/v0.10.0_condensate_management.md).
+- Normal sessile lift-off, automatic bridge formation/rupture, film-wave shedding,
+  outlet carryover fraction and universal wet-bank validation remain unresolved.
+  Existing hydraulic fixture limitations and the mandatory confidentiality/Git
+  history cleanup before v1.0.0 remain open. No new runtime dependency is added.
+
 ## [0.9.12] — 2026-12-04 — Phase-change counter-crossflow engineering preview
 
 - Added physical longitudinal-section partitioning, explicit caloric boundary
