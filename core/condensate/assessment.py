@@ -103,7 +103,10 @@ def _scenario(label, state, geometry, options, availability):
             release = MechanismEstimate('UNASSESSED', limitations=('NO_SPECIFIED_OR_GEOMETRIC_EDGE_NECK',))
         else:
             feed = availability.values['total_new_liquid_mass_flow']
-            if feed is not None and options.edge.feed_fraction is not None:
+            if feed == 0:
+                # No allocation of a known zero total can supply an edge.
+                feed = 0.
+            elif feed is not None and options.edge.feed_fraction is not None:
                 feed *= options.edge.feed_fraction
             else:
                 feed = None
@@ -151,7 +154,8 @@ def _scenario(label, state, geometry, options, availability):
                                           slit.assumptions, slit.limitations)
     hydraulic = wet_hydraulic_scenario(state, geometry, options.wet_hydraulics, drainage)
     if (availability.values['liquid_available'] is False
-            and hydraulic.values.get('projected_blockage') not in (None, 0.)
+            and (hydraulic.values.get('projected_blockage') not in (None, 0.)
+                 or hydraulic.values.get('additional_irreversible') not in (None, 0.))
             and hydraulic.status == 'QUALIFIED_ENGINEERING_SCENARIO'):
         hydraulic = MechanismEstimate('UNASSESSED', dict(hydraulic.values, corrected_pressure=None,
             additional_irreversible=None), limitations=('NO_LIQUID_FOR_SPECIFIED_RESTRICTION',))

@@ -41,6 +41,14 @@ def test_liquid_availability_never_equates_zero_generation_with_dryness(generate
         preexisting_inventory=inventory, external_liquid_mass_flow=external))
     assert result.availability.status == status
     assert result.availability.values['liquid_available'] is available
+    if available is False:
+        assert result.representative.edge_release.values['edge_feed_mass_flow'] == 0.
+        assert result.representative.edge_release.values['active_release_possible'] is False
+        extra = evaluate(operating(generated_mass_flow=0.), options=CondensateManagementOptions(
+            preexisting_inventory=0., wet_hydraulics=WetHydraulicOptions(
+                'additional_loss', explicit_additional_loss=3., provenance='synthetic wet-loss scenario')))
+        assert extra.representative.wet_hydraulics.status == 'UNASSESSED'
+        assert extra.representative.wet_hydraulics.values['corrected_pressure'] is None
 
 
 def test_authorization_and_unknown_properties_are_explicit():
