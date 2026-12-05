@@ -19,10 +19,16 @@ def condensate_reporting_fields(result):
     if state is not None:
         fields.update(condensate_reference_velocity_m_s=state.reference_velocity,
                       condensate_velocity_basis=state.velocity_basis,
+                      condensate_gas_density_kg_m3=state.gas_density,
+                      condensate_gas_viscosity_Pa_s=state.gas_viscosity,
                       condensate_solution_scope=state.solution_scope,
                       condensate_generation_area_m2=state.generation_area,
                       condensate_installed_area_m2=state.installed_area,
                       condensate_liquid_properties=None if state.liquid is None else state.liquid.provenance)
+        if state.liquid is not None:
+            fields.update(condensate_liquid_density_kg_m3=state.liquid.density,
+                          condensate_liquid_viscosity_Pa_s=state.liquid.viscosity,
+                          condensate_surface_tension_N_m=state.liquid.surface_tension)
     representative = assessment.representative
     if representative is None:
         return fields
@@ -59,9 +65,11 @@ def condensate_reporting_fields(result):
         estimate = getattr(representative, name)
         fields['condensate_'+name+'_status'] = estimate.status
         fields['condensate_'+name+'_limitations'] = '; '.join(estimate.limitations)
-    fields['condensate_assumptions'] = '; '.join(representative.assumptions+
-        representative.drainage.assumptions+representative.edge_release.assumptions+
-        representative.wet_hydraulics.assumptions)
+    assumptions = list(representative.assumptions)
+    for name in ('size', 'surface_motion', 'drainage', 'edge_release', 'transport',
+                 'capillary_retention', 'wet_hydraulics'):
+        assumptions.extend(getattr(representative, name).assumptions)
+    fields['condensate_assumptions'] = '; '.join(dict.fromkeys(assumptions))
     for name, bounds in assessment.spread.items():
         key = 'condensate_scenario_'+name.replace('.', '_')
         fields[key+'_minimum'], fields[key+'_maximum'] = bounds

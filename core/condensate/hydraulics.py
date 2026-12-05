@@ -25,10 +25,9 @@ def wet_hydraulic_scenario(state, geometry, options, film=None):
                   original_acceleration=reference.acceleration,
                   original_gas_gravity=reference.gas_gravity,
                   original_other_static=reference.other_static, pressure_scope=reference.scope)
-    assumptions = []
+    assumptions = [options.provenance] if options.provenance else []
     if options.model == 'additional_loss':
         new_loss = reference.irreversible+options.explicit_additional_loss
-        assumptions.append(options.provenance)
     else:
         blockage = options.projected_blockage
         if options.uniform_two_sided_film:

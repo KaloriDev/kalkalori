@@ -162,6 +162,9 @@ def _scenario(label, state, geometry, options, availability):
     return CondensateScenarioResult(label, size, motion, drainage, release, transport,
         capillary, hydraulic, geometry.assumptions+(
             f'surface: {options.surface.name}; {options.surface.provenance}',
+            f'surface angles [deg]: advancing={options.surface.advancing_angle_deg:g}, '
+            f'receding={options.surface.receding_angle_deg:g}, cap={options.surface.shape_angle_deg:g}; '
+            f'morphology={options.surface.morphology}; contact-line factor={options.aerodynamics.contact_line_factor:g}',
             f'velocity basis: {state.velocity_basis}; Cd*kappa^2={options.aerodynamics.force_factor:g}',
             'film and isolated-drop topologies are alternative scenarios, not simultaneous inventories'))
 

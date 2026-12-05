@@ -233,4 +233,8 @@ def test_reporting_exposes_events_and_pressure_scenario_without_carryover_fracti
     assert fields['condensate_film_inventory_kg'] > 0
     assert fields['condensate_dry_reference_dp_Pa'] == 84.
     assert 'condensate_qualified_corrected_dp_Pa' in fields
+    assert 'advancing=120, receding=60, cap=90' in fields['condensate_assumptions']
+    assert 'uniform unbounded gas' in fields['condensate_assumptions']
+    assert fields['condensate_surface_tension_N_m'] == .066
+    assert fields['condensate_liquid_density_kg_m3'] == 987.
     assert not any('carryover_percent' in key for key in fields)

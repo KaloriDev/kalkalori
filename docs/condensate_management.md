@@ -286,6 +286,9 @@ mechanism has status, SI quantities, assumptions and limitations.
 `condensate_reporting_fields` exposes pure fields for downstream reports and
 Excel adapters; the core performs no file I/O. Native pressure remains separate
 from `additional_irreversible` and `corrected_pressure` scenario fields.
+Report fields retain the assessed gas/liquid properties and surface tension.
+Assumptions include the selected angles, contact-line factor, transport/topology
+qualifications and any supplied pressure-scenario provenance.
 
 Public tests use independently constructed synthetic fixtures, force/volume
 quadrature, cubic/profile integration, gravity reversal, drag-law domains,
