@@ -72,6 +72,11 @@ model capabilities or scheduled deliveries.
 
 ### Existing regression limitation (retained)
 
+- The v0.10.0 comparison records 3,152 passing public cases, 35 inherited failures
+  and eight inherited setup errors, with identical completed baseline outcomes.
+  Four cases sharing an existing explicitly unlimited fixture remain uncompleted
+  after a practical setup limit. No guards or tolerances were widened. See the
+  [verification record](validation/v0.10.0_condensate_management.md#regression-and-release-limits).
 - The complete v0.9.12 public collection retains 35 failures and 12 fixture
   errors at five unchanged finned hydraulic applicability/authorization gates.
   Representatives reproduce on the preserved starting HEAD. Review fixture
