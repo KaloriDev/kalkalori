@@ -5,7 +5,7 @@ All notable changes to KalKalori are documented in this file.
 The project follows **Semantic Versioning (SemVer)**:
 `MAJOR.MINOR.PATCH`.
 
-## [0.10.0] — 2026-12-05 — Condensate Management & Wet Hydraulics
+## [0.10.0] - Unreleased: Condensate Management & Wet Hydraulics
 
 - Corrected automatic vertical bare-tube drainage to use a declared full
   effective axial-length hypothesis for either axial sign. Explicit path
@@ -34,11 +34,17 @@ The project follows **Semantic Versioning (SemVer)**:
 - Added separate opt-in fixed-K area, qualified ideal laminar-channel and
   explicit extra-loss pressure scenarios. Only resolved irreversible loss is
   changed; native signed acceleration and pressure-scope contracts are retained.
+- Added public `core.condensate` input/result contracts, assessment helpers and
+  pure reporting fields. Rating and Simulation accept optional condensate
+  selection and separate engineering authorization; existing calls keep the
+  disabled path. Selected wet pressure remains a separate qualified scenario.
 - Added pure report fields, a manufactured example, 71 initial independent synthetic
   test cases and the [model guide](docs/condensate_management.md) with
   [verification and mechanism decisions](docs/validation/v0.10.0_condensate_management.md).
 - Added 34 focused synthetic pre-merge cases for axial drainage and qualified
   short banks; see the [correction checks](docs/validation/v0.10.0_premerge_corrections.md).
+- Included the public test reference data in distributions and declared
+  GPL-3.0-only package metadata; runtime dependencies are unchanged.
 - Normal sessile lift-off, automatic bridge formation/rupture, film-wave shedding,
   outlet carryover fraction and universal wet-bank validation remain unresolved.
   Existing hydraulic fixture limitations and the mandatory confidentiality/Git

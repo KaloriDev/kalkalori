@@ -380,13 +380,13 @@ def test_robinson_briggs_row_counts_use_actual_rows_with_explicit_diagnostics(
 
 @pytest.mark.parametrize("provider", ["robinson_briggs_1966", "auto"])
 def test_robinson_briggs_two_row_staggered_public_apis(provider: str) -> None:
-    """Explicit short-bank reference survives; preferred AUTO rejects it."""
+    """Explicit reference survives; short-bank AUTO requires authorization."""
     bundle = _published_range_bundle(n_rows=2)
     props = _published_range_properties()
     if provider=='auto':
-        with pytest.raises(ValueError,match='n_rows>=5'):
+        with pytest.raises(ValueError,match='2--4 row staggered banks require allow_engineering_estimates=True'):
             calculate_finned_tube_pressure_drop(3.0,bundle,props,provider=provider)
-        with pytest.raises(ValueError,match='n_rows>=5'):
+        with pytest.raises(ValueError,match='2--4 row staggered banks require allow_engineering_estimates=True'):
             calculate_finned_tube_bank_hydraulics(3.0,bundle,inlet_props=props,pressure_drop_provider=provider)
         return
     single = calculate_finned_tube_pressure_drop(3.0, bundle, props, provider=provider)

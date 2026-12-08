@@ -300,6 +300,12 @@ Report fields retain the assessed gas/liquid properties and surface tension.
 Assumptions include the selected angles, contact-line factor, transport/topology
 qualifications and any supplied pressure-scenario provenance.
 
+`condensate_drop_We_local` uses the footprint diameter and the hypothetical
+surface-motion onset speed, rather than the operating gas speed. That diagnostic
+may remain available for a candidate rejected by a geometry guard; interpret it
+with `condensate_surface_motion_status` and its limitations. It does not establish
+an admissible operating drop or a release event.
+
 Public tests use independently constructed synthetic fixtures, force/volume
 quadrature, cubic/profile integration, gravity reversal, drag-law domains,
 pressure decomposition and thermal-result parity. Numerical verification and
