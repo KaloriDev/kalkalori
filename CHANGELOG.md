@@ -5,6 +5,51 @@ All notable changes to KalKalori are documented in this file.
 The project follows **Semantic Versioning (SemVer)**:
 `MAJOR.MINOR.PATCH`.
 
+## [0.10.0] - Unreleased: Condensate Management & Wet Hydraulics
+
+- Corrected automatic vertical bare-tube drainage to use a declared full
+  effective axial-length hypothesis for either axial sign. Explicit path
+  overrides remain authoritative; horizontal paths and fin-face drainage are
+  retained, while unresolved/inclined bare paths need independent inputs.
+- Qualified normal STAGGERED circular solid-fin banks with two to four rows
+  for an explicitly authorized Genić unity-row engineering approximation.
+  Original row-law uncertainty, non-conservative status and combined taper
+  limitations are reported. Strict source use, one-row banks and changing gas
+  mass remain rejected; N>=5 numerics and INLINE AUTO are retained.
+- Added an explicitly selected and authorized 0D condensate assessment after
+  accepted Rating/Simulation convergence, with separate required/installed area
+  semantics. Disabled behavior and native thermal, composition, drainage-energy
+  and pressure results remain unchanged.
+- Added planar-film loading, signed shear, drainage branches, geometric capacity
+  and qualified steady inventory; contact-line motion with directional gravity;
+  specified-neck whole-drop edge release; and independent released-drop transport.
+- Added declared capillary-size/wettability/exposure presets and compact
+  alternatives, measured overrides, geometry/physical-orientation adapters and
+  explicit missing/inapplicable-mechanism results. Scenario extrema are not
+  confidence intervals or safety bounds.
+- Preserved separately selectable Schiller–Naumann Re<1000 transport and the
+  extended-sphere branch. Transition gaps, creeping-flow eligibility and
+  reference-air rain restrictions are explicit. Added analytical capillary,
+  specified-bridge and projected-blockage helpers.
+- Added separate opt-in fixed-K area, qualified ideal laminar-channel and
+  explicit extra-loss pressure scenarios. Only resolved irreversible loss is
+  changed; native signed acceleration and pressure-scope contracts are retained.
+- Added public `core.condensate` input/result contracts, assessment helpers and
+  pure reporting fields. Rating and Simulation accept optional condensate
+  selection and separate engineering authorization; existing calls keep the
+  disabled path. Selected wet pressure remains a separate qualified scenario.
+- Added pure report fields, a manufactured example, 71 initial independent synthetic
+  test cases and the [model guide](docs/condensate_management.md) with
+  [verification and mechanism decisions](docs/validation/v0.10.0_condensate_management.md).
+- Added 34 focused synthetic pre-merge cases for axial drainage and qualified
+  short banks; see the [correction checks](docs/validation/v0.10.0_premerge_corrections.md).
+- Included the public test reference data in distributions and declared
+  GPL-3.0-only package metadata; runtime dependencies are unchanged.
+- Normal sessile lift-off, automatic bridge formation/rupture, film-wave shedding,
+  outlet carryover fraction and universal wet-bank validation remain unresolved.
+  Existing hydraulic fixture limitations and the mandatory confidentiality/Git
+  history cleanup before v1.0.0 remain open. No new runtime dependency is added.
+
 ## [0.9.12] — 2026-12-04 — Phase-change counter-crossflow engineering preview
 
 - Added physical longitudinal-section partitioning, explicit caloric boundary

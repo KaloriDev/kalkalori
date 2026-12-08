@@ -35,7 +35,19 @@ and serialization**, enabling both open collaboration and commercial adoption.
 
 ---
 
-## Current Capabilities (v0.9.12)
+## Current Capabilities (v0.10.0)
+
+v0.10.0 adds an explicitly authorized, post-convergence
+[Condensate Management & Wet Hydraulics assessment](docs/condensate_management.md).
+It calculates geometry-qualified film drainage/inventory, attached-drop surface
+motion, specified-neck edge release, released-drop settling/transport and
+analytical capillary helpers. A compact engineering preset and alternative
+scenarios expose size, wettability and aerodynamic sensitivity. Separately
+selected wet-pressure scenarios preserve the native dry-reference result.
+Rating and installed Simulation retain distinct area/state scopes. Default
+thermal and hydraulic behavior is unchanged; no outlet carryover percentage
+or universal industrial validation is claimed. See the
+[verification record](docs/validation/v0.10.0_condensate_management.md).
 
 v0.9.12 adds explicitly selected BulkMean condensation section transport as an
 **ENGINEERING_ESTIMATE** for bare circular tubes, sensible coolant and exact
@@ -54,7 +66,8 @@ unvalidated. All provider and hydraulic authorization checks still apply.
 See [scope and limitations](docs/phase_change_sections.md) and
 [release verification](docs/validation/v0.9.12_engineering_preview.md).
 Distributed wet-surface research and its prototype are retained for future
-2.x development. Simplified, defensible 0D closures may be considered in 0.10.x.
+2.x development. The qualified local 0D condensate assessment is separate from
+that distributed research.
 
 v0.9.11.1 preserves the caller's outside hydraulic provider policy during
 native and legacy wet-coil refreshes, including nested phase-change calculations.
@@ -387,7 +400,7 @@ For the tube-side enhancement API, including public Yang2020 and Rossi2017
 twisted-tape models, the released Inaba1994 wire-coil model, and external
 providers, see
 [`docs/tube_side_enhancements.md`](docs/tube_side_enhancements.md).
-The current package version is v0.9.12 (engineering preview). The completed v0.8.8 work retains
+The current package version is v0.10.0 (qualified 0D engineering assessment). The completed v0.8.8 work retains
 shared tube-enhancement deadlines, independent required wall states and
 explicit provider failures during endpoint probes, together with
 [thermal fouling resistance support](docs/thermal_fouling.md) and the
@@ -397,8 +410,10 @@ heated length now includes [thermal development](docs/internal_laminar_thermal_d
 
 For wet coils, Elmahdy-Mitalas is the default for Simulation and thermal-area
 Rating. Legacy bulk-mean Simulation and external provider objects are explicit
-selections. Hydraulics use installed geometry; wet-film pressure-drop
-correction is not implemented. See [the wet-coil provider guide](docs/wet_coil_providers.md).
+selections. Hydraulics use installed geometry. The separately selected
+[wet-pressure engineering scenarios](docs/condensate_management.md#wet-hydraulic-scenarios)
+retain the original pressure result; no automatic wet correction is applied.
+See [the wet-coil provider guide](docs/wet_coil_providers.md).
 
 ---
 

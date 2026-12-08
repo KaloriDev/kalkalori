@@ -42,7 +42,7 @@ def test_auto_state_extensions_require_permission(changes):
     r=pressure(3.7,constant(),GAS,allow_engineering_estimates=True,**changes)
     assert r.diagnostics['engineering_estimate']
 
-@pytest.mark.parametrize('change',[dict(n_rows=4),dict(pitch_transverse=.12),dict(pitch_longitudinal=.12),dict(pitch_transverse=.108,pitch_longitudinal=.046)])
+@pytest.mark.parametrize('change',[dict(n_rows=1),dict(pitch_transverse=.12),dict(pitch_longitudinal=.12),dict(pitch_transverse=.108,pitch_longitudinal=.046)])
 def test_auto_rejects_unsupported_geometry_without_reference_fallback(change):
     with pytest.raises(ValueError,match='AUTO has no applicable'):
         pressure(3.7,replace(constant(),**change),GAS,allow_engineering_estimates=True)

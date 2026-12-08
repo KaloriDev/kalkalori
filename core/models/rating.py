@@ -84,7 +84,7 @@ Algorithm
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import math
 from typing import TYPE_CHECKING
 
@@ -111,6 +111,7 @@ from core.models.surface_margin import calculate_surface_margin_factor
 from core.phase_change.types import PhaseChangeResult, WaterSteamPhaseChangeResult
 
 if TYPE_CHECKING:
+    from core.condensate.types import CondensateManagementResult
     from core.models.bare_tube import BareTubeHeatExchanger, HXResult
     from core.models.simulation import HXSimulationResult
     from core.phase_change.wet_finned_surface import WetFinnedSurfaceResult
@@ -181,6 +182,8 @@ class HXRatingResult:
     F_equivalent: float | None = None
     section_diagnostics: tuple = ()
     resolved_outside_outlet_state: object | None = None
+    # Required-area assessment; an optional nested Simulation has its own scope.
+    condensate_management: CondensateManagementResult | None = field(default=None, repr=False, compare=False)
 
     @property
     def UA_process(self) -> float:

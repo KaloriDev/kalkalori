@@ -1,0 +1,11 @@
+include CHANGELOG.md
+include CONTRIBUTING.md
+include POLICY_CODE_ACCEPTANCE.md
+include THIRD_PARTY.md
+include docs/validation/v097_mihara_inputs.json
+include docs/condensate_management.md
+include docs/references.md
+include docs/validation/v0.10.0*.md
+include examples/*.py
+include tests/fixtures/external_enhancement_provider/__init__.py
+include tests/fixtures/external_wet_provider/__init__.py

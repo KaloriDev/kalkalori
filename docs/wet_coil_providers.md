@@ -189,9 +189,11 @@ As historically, exhausted iterations return `converged=False`; callers must
 check this flag. Increasing `phase_change_max_iterations` permits more work
 without changing convergence tolerances or the operation deadline.
 
-Hydraulics use installed geometry and the historical solved gas states. Wet
-pressure-drop correction is not implemented; active circular-fin results
-explicitly label outside dp as a dry/reference bank correlation.
+Hydraulics use installed geometry and the historical solved gas states. Active
+circular-fin native results explicitly label outside dp as a dry/reference bank
+correlation. The opt-in [condensate assessment](condensate_management.md) can
+calculate a separately qualified wet-pressure scenario after convergence;
+native dp and wet-provider support flags retain their existing meaning.
 Thermal margin does not change tube count, lengths, flow/frontal/free areas or
 hydraulic diameter. Velocity, Reynolds number and calculated pressure drop can
 change as solved temperatures, gas composition and transport properties change.

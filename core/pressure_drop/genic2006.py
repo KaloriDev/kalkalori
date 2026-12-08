@@ -8,8 +8,9 @@ DOI: 10.1016/j.applthermaleng.2005.07.017. Calibration provenance remains
 partial and raw data were not recovered. The opt-in linear taper geometry
 extension is independently derived and has no experimental validation.
 STAGGERED AUTO uses the source-bounded staggered provider; INLINE remains
-explicitly selectable alongside Frass AUTO. Dense packing and <5 rows are
-excluded because their separate equations are outside this implementation.
+explicitly selectable alongside Frass AUTO. Normal staggered 2--4 row banks
+have an authorized unity-row engineering approximation, not the unrecovered
+original C_Nr law. Dense packing and one-row banks remain excluded.
 """
 from __future__ import annotations
 
@@ -131,8 +132,13 @@ def _evaluate(r: FinnedTubePressureDropRequest, layout: str, *,
         raise ValueError("Genić 2006 requires round solid individual fins.")
     if r.layout != layout:
         raise ValueError(f"Genić 2006 {layout} provider supports only {layout} layout.")
-    if r.n_rows < 5:
+    short_bank = layout == "staggered" and 2 <= r.n_rows < 5
+    if r.n_rows < 5 and not short_bank:
         raise ValueError("Genić 2006 requires n_rows>=5; the separate C_Nr correction is not implemented.")
+    if short_bank and r.strict_source_domain:
+        raise ValueError("Genić strict source-domain rejection: short_staggered_unity_row_approximation is not source-validated.")
+    if short_bank and not r.allow_engineering_estimates:
+        raise ValueError("Genić 2--4 row staggered banks require allow_engineering_estimates=True for the qualified unity C_Nr approximation.")
     taper = r.fin_thickness_root != r.fin_thickness_tip
     if taper and not allow_linear_taper:
         raise ValueError("Genić 2006 requires constant-thickness fins; taper mapping is not source-closed.")
@@ -192,10 +198,14 @@ def _evaluate(r: FinnedTubePressureDropRequest, layout: str, *,
             failures.append("6000<Re_de<200000 (open interval)")
         xi = (.4+8.5/Re**.3)*W**(-.75)*Ri**.7
     warnings = []
+    if short_bank and failures:
+        raise ValueError("Genić short-bank approximation requires the base scalar source limits: "+", ".join(failures))
     if failures:
         warnings.append(make_warning(code="genic2006_source_domain_extrapolation", source="outside_dp",
             message="SOURCE_DOMAIN_FAIL: "+", ".join(failures)))
     extensions = []
+    if short_bank:
+        extensions.append("short_staggered_unity_row_approximation")
     if taper:
         extensions.append("linear_taper_geometry_extension")
     if metal_od < d:
@@ -210,6 +220,8 @@ def _evaluate(r: FinnedTubePressureDropRequest, layout: str, *,
         warnings.append(make_warning(code="genic2006_"+extension, source="outside_dp",
             message=("ENGINEERING_CONVENTION: linear taper uses exact projected passage, actual inclined-face/tip/primary surface and metal volume in Genić's unchanged fitted equations. This geometry extension is not experimentally validated."
                      if extension == "linear_taper_geometry_extension" else
+                     "ENGINEERING_APPROXIMATION: normal staggered N=2--4 uses C_Nr=1, motivated by Brauer's Nb=2 and Weierman's weak row effect as reported by Genić Table 4. Yudin differs; the original row law and joint short-bank/taper validation are unresolved. Unity is not a conservative bound."
+                     if extension == "short_staggered_unity_row_approximation" else
                      "ENGINEERING_CONVENTION: "+extension+" is outside the closed source geometry/state. No heated-flow multiplier is applied; acceleration stays separate.")))
     if r.strict_source_domain and (failures or extensions):
         raise ValueError("Genić strict source-domain rejection: "+", ".join(failures+extensions))
@@ -230,6 +242,14 @@ def _evaluate(r: FinnedTubePressureDropRequest, layout: str, *,
         row_status="BASE_EQUATION_NR_GE_5", hydraulic_state_basis="mean_outside_gas",
         heated_correction="NOT_APPLIED", includes_acceleration=False, includes_external_losses=False,
     )
+    if short_bank:
+        diagnostics.update(row_status="QUALIFIED_SHORT_STAGGERED_UNITY_APPROXIMATION",
+            row_correction=1., row_correction_normalization="Eq.(16): multiplier on N_rows*xi*(Pl/de)*rho*w_min^2/2; applied once",
+            row_correction_evidence="Genić 2006 section 3.4/Table 4 reports Brauer Nb=2 and Weierman weak staggered row effect; Yudin Nb=5 differs",
+            row_correction_source_equation_closed=False,
+            row_evidence_classification="SOURCE_REPORTED_ENGINEERING_APPROXIMATION",
+            prediction_status="QUALIFIED_ENGINEERING_APPROXIMATION",
+            row_correction_limitations="Original C_Nr(Re,geometry) not recovered; unity is not a conservative bound or validated joint short-bank/taper law")
     if taper_geometry is not None:
         diagnostics.update(taper_geometry)
         diagnostics.update(fin_thickness_root=r.fin_thickness_root,
@@ -276,6 +296,12 @@ def _evaluate(r: FinnedTubePressureDropRequest, layout: str, *,
         metadata = replace(metadata, method=metadata.method+"_tapered",
             geometry_family="round tubes with solid linearly tapered individual fins; unvalidated engineering extension",
             supported_fin_profiles=("solid_circular_linear_taper_engineering_extension",))
+    if short_bank:
+        metadata = replace(metadata, method=metadata.method+"_short_bank",
+            equation=metadata.equation+"; C_Nr=1 for authorized normal staggered N=2--4 engineering approximation (Eq.16 normalization)",
+            row_basis="physical N=2--4; qualified C_Nr=1; physical row multiplier applied once; original row law unresolved",
+            applicability=tuple(item for item in metadata.applicability if item.name != "n_rows")
+                +(ApplicabilityRange("n_rows", 2., 4., "rows"),))
     return FinnedTubePressureDropResult(
         coefficient=xi, coefficient_definition=GENIC_2006_XI_COEFFICIENT_BASIS,
         coefficient_basis=GENIC_2006_XI_COEFFICIENT_BASIS, dp_drag=bank_dp,

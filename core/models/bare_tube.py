@@ -22,6 +22,8 @@ from __future__ import annotations
 
 from core.heat_transfer.wet_coil_solver import WetCoilSolverOptions, _wet_operation
 from core.phase_change.wet_coil_provider import WetCoilModelProvider
+from core.condensate.integration import _condensate_operation
+from core.condensate.types import CondensateManagementOptions
 
 from core.enhancements.base import (
     TubeSideEnhancement, EnhancementResult, EnhancementUnsupportedError,
@@ -1358,6 +1360,7 @@ class BareTubeHeatExchanger:
 
 
 
+    @_condensate_operation
     @_wet_operation
     def simulate(
         self,
@@ -1395,9 +1398,17 @@ class BareTubeHeatExchanger:
         phase_change_wall_temperature_tolerance_K: float = 0.05,
         phase_change_wet_fraction_tolerance: float = 1e-3,
         phase_change_relaxation_factor: float = 0.5,
+        condensate_management: CondensateManagementOptions | str | None = None,
+        allow_condensate_engineering_estimates: bool = False,
     ) -> "HXSimulationResult":
         """Simulate this exchanger, converging the wall/length-corrected
         iterative thermal state by default (v0.5.3).
+
+        ``condensate_management`` selects an independent post-convergence 0D
+        assessment. Options or ``"engineering"`` require the separate
+        ``allow_condensate_engineering_estimates=True`` authorization.
+        Omission/``"disabled"`` leaves the assessment absent. Native thermal
+        and pressure results remain unchanged; see docs/condensate_management.md.
 
         ``wet_coil_provider`` selects a global model object (default Elmahdy-
         Mitalas). Unsupported selections raise; DISABLED bypasses the provider.
@@ -1671,6 +1682,7 @@ class BareTubeHeatExchanger:
             settings=settings,
         )
 
+    @_condensate_operation
     @_wet_operation
     def rate(
         self,
@@ -1709,8 +1721,14 @@ class BareTubeHeatExchanger:
         phase_change_wall_temperature_tolerance_K: float = 0.05,
         phase_change_wet_fraction_tolerance: float = 1e-3,
         phase_change_relaxation_factor: float = 0.5,
+        condensate_management: CondensateManagementOptions | str | None = None,
+        allow_condensate_engineering_estimates: bool = False,
     ) -> "HXRatingResult":
         """Rate this exchanger against a closed heat balance (overdesign).
+
+        ``condensate_management`` has the same explicit opt-in/authorization
+        contract as ``simulate``. Required-area and optional installed
+        Simulation states receive separate post-convergence assessments.
 
         ``tube_side_enhancement`` has the same call-local selection semantics
         as ``simulate``: omit to inherit, supply a configuration to override,

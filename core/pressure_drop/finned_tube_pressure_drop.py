@@ -845,6 +845,9 @@ def _mean_state_bank_hydraulics(
         temperature_out=temperatures[2], strict_source_domain=strict_source_domain,
         allow_engineering_estimates=allow_engineering_estimates,
     ))
+    if (state.diagnostics.get("row_status") == "QUALIFIED_SHORT_STAGGERED_UNITY_APPROXIMATION"
+            and any(value != m_dot for value in point_mass_flows.values())):
+        raise ValueError("Genić short-bank approximation requires constant gas mass flow; changing-mass wet hydraulics are not source-closed.")
     if state.coefficient_basis not in (
         FRASS_INLINE_XI_COEFFICIENT_BASIS, GENIC_2006_XI_COEFFICIENT_BASIS
     ):
@@ -949,6 +952,11 @@ def _selection_metadata(result, requested) -> dict[str, object]:
     if "loss_scope_source_closed" in diagnostics:
         selection.update(pressure_scope_source_closed=diagnostics["loss_scope_source_closed"],
             pressure_scope_policy=diagnostics.get("loss_scope"))
+    if diagnostics.get("row_status") == "QUALIFIED_SHORT_STAGGERED_UNITY_APPROXIMATION":
+        selection.update(row_correction=diagnostics["row_correction"],
+            row_status=diagnostics["row_status"],
+            row_evidence_classification=diagnostics["row_evidence_classification"],
+            row_correction_source_equation_closed=False)
     return selection
 
 
@@ -985,6 +993,10 @@ class _PreferredStaggeredPressureProvider:
         reason = ("Nir public provider deferred; Genić passes the implemented scalar source limits; "
                   + ("authorized linear-taper engineering extension" if taper else "constant-fin geometry")
                   + (" with authorized state/root/gas extensions" if any(x != "linear_taper_geometry_extension" for x in extensions) else ""))
+        if "short_staggered_unity_row_approximation" in extensions:
+            if not any(x not in ("short_staggered_unity_row_approximation", "linear_taper_geometry_extension") for x in extensions):
+                reason = reason.replace(" with authorized state/root/gas extensions", "")
+            reason += "; authorized N=2--4 unity C_Nr engineering approximation, original short-bank law unresolved"
         return replace(result, diagnostics={**result.diagnostics,
             "requested_provider": "auto", "auto_selection_reason": reason})
 
